@@ -90,7 +90,7 @@ Web 端只显示挂载根下的**相对路径**，导入改为「从挂载目录
 - **实时进度**：通过 SSE 推送，容器重启后恢复任务列表，运行中的任务重置为「等待中」待手动重试，不自动续跑。
 - **在线试看**：与主界面同源鉴权，访问 `/player/?code=<番号>`；HLS.js 已本地化，无需外网 CDN。
 - **架构**：`linux/amd64` 优先，同时支持 `linux/arm64`；缺少 `curl_cffi` wheel 的架构会自动降级到标准 `requests`（TLS 指纹伪装能力随之关闭）。
-- **飞牛 NAS 报 401**：内置镜像代理 `docker.fnnas.com` 鉴权失效会导致拉取任何 `python:*` 基础镜像失败；可在飞牛 Docker 设置中换成实测可用的 `https://docker.1ms.run`，或在 `docker-compose.yml` 取消 `build.args` 注释直接指定第三方基础镜像；也可用 `jav-scraper-image.tar` + `docker-compose.offline.yml` 离线导入，详见 [DEPLOY_NAS.md](DEPLOY_NAS.md)。
+- **飞牛 NAS 报 401**：内置镜像代理 `docker.fnnas.com` 鉴权失效会导致拉取任何 `python:*` 基础镜像失败。本仓库 `Dockerfile` 默认已改用实测可用的 `docker.1ms.run/library/python:3.12-slim-bookworm`，飞牛上无需额外配置即可在线构建（若仍报 `docker.io/library/python` 说明部署目录还是旧文件，重新解压覆盖即可）；也可用 `jav-scraper-image.tar` + `docker-compose.offline.yml` 离线导入，详见 [DEPLOY_NAS.md](DEPLOY_NAS.md)。
 - **镜像发布**：打 `v*` tag 时，`.github/workflows/docker.yml` 会自动构建双架构镜像并推送到 GHCR；NAS 也可直接 `docker pull ghcr.io/zihao518/jav-scraper-docker:latest`。
 
 ---

@@ -60,39 +60,19 @@
    docker compose up -d --build
    ```
 
-   > 群晖 Container Manager 图形界面：项目 → 新增 → 从「docker-compose.yml」创建 → 选择项目目录 → 完成。首次构建会下载 `python:3.12-slim-bookworm` 与 pip 依赖，需要几分钟。
+   > 群晖 Container Manager 图形界面：项目 → 新增 → 从「docker-compose.yml」创建 → 选择项目目录 → 完成。首次构建会下载第三方镜像源的基础镜像（`docker.1ms.run/library/python:3.12-slim-bookworm`）与 pip 依赖，需要几分钟。
 
 4. 浏览器打开 `http://<NAS 局域网 IP>:8080`，输入密码登录。
 
-#### 飞牛 NAS 在线构建：替换 docker.io 为第三方镜像源
+#### 飞牛 NAS 在线构建：默认已改用第三方镜像源
 
-飞牛内置加速源 `docker.fnnas.com` 报 401 时，有两种方式继续在 NAS 上在线构建（已实测第三方源可完整拉取 manifest 与镜像层，支持 amd64/arm64）：
+飞牛内置加速源 `docker.fnnas.com` 对 `docker.io` 拉取任意镜像都会返回 `401 Unauthorized`。**本部署包已把 `Dockerfile` 的默认基础镜像直接设为实测可用的 `docker.1ms.run/library/python:3.12-slim-bookworm`**，因此飞牛上无需额外配置，直接按方式 A 执行 `docker compose up -d --build`（或用飞牛图形界面构建项目）即可，完全绕开 `docker.io` 与 `docker.fnnas.com`。
 
-**方法 1（推荐，一劳永逸）：在飞牛里更换镜像加速源**
+- **如果仍然报 `docker.io/library/python:3.12-slim-bookworm ... 401`**：说明 NAS 部署目录里的还是旧版 `Dockerfile`。请重新下载/解压本包覆盖部署目录，并核对 `Dockerfile` 第 4 行是否为 `ARG BASE_IMAGE=docker.1ms.run/library/python:3.12-slim-bookworm`；飞牛图形界面构建时也要确认选中的是覆盖后的目录。
+- **可选：更换飞牛系统镜像加速源**（修好后所有镜像都受益）：飞牛 Web 管理 → Docker → 设置 → 镜像加速源，关闭「默认加速源」`docker.fnnas.com`，新增 `https://docker.1ms.run`（备用 `https://docker.m.daocloud.io`）并重启 Docker 服务；或 SSH 把 `/etc/docker/daemon.json` 的 `registry-mirrors` 改为 `["https://docker.1ms.run"]` 后 `sudo systemctl restart docker`。注意飞牛部分版本重启后 dockermgr 会写回默认源，以 GUI 中关闭默认源为准。
+- **可选：切回 Docker Hub 官方镜像**：取消 `docker-compose.yml` 中 `build.args` 两行注释（`BASE_IMAGE: python:3.12-slim-bookworm`），或构建时加 `--build-arg BASE_IMAGE=python:3.12-slim-bookworm`。
 
-- 飞牛 Web 管理 → Docker → 设置 → 镜像加速源：关闭/移除「默认加速源」`docker.fnnas.com`，新增自定义源 `https://docker.1ms.run`（备用 `https://docker.m.daocloud.io`），保存后重启 Docker 服务；
-- 或 SSH 登录 NAS，把 `/etc/docker/daemon.json` 的 `registry-mirrors` 改为 `["https://docker.1ms.run"]`，再执行 `sudo systemctl restart docker`。
-
-  之后直接按方式 A 执行 `docker compose up -d --build` 即可，Dockerfile 与 compose 都不用改。注意飞牛部分版本重启后 dockermgr 会重新写回默认加速源，以 GUI 中关闭默认源为准。
-
-**方法 2（不改飞牛系统设置）：构建时指定第三方基础镜像**
-
-`Dockerfile` 已支持 `BASE_IMAGE` 参数，默认仍是官方 `python:3.12-slim-bookworm`。编辑 `docker-compose.yml`，取消 `build.args` 两行注释：
-
-```yaml
-build:
-  context: .
-  args:
-    BASE_IMAGE: docker.1ms.run/library/python:3.12-slim-bookworm
-```
-
-再执行 `docker compose up -d --build`，构建会直接从 `docker.1ms.run` 拉取基础镜像，完全绕开 `docker.io` 与 `docker.fnnas.com`。命令行构建也可直接写：
-
-```bash
-docker build --build-arg BASE_IMAGE=docker.1ms.run/library/python:3.12-slim-bookworm -t jav-scraper:latest .
-```
-
-> 实测可用（2026-12-24）：`https://docker.1ms.run`、`https://docker.m.daocloud.io`；`docker.1panel.live` 只返回清单、拉镜像层会 403，请勿使用。若 pip 安装阶段超时，可先在飞牛 Docker 设置中一并配置可访问的国内网络，或改用下面的方式 B 离线导入。
+> 第三方源实测记录（2026-12-24）：`https://docker.1ms.run`、`https://docker.m.daocloud.io` 均可完整拉取 manifest 与镜像层（含 amd64/arm64）；`docker.1panel.live` 只返回清单、拉镜像层 403，请勿使用。若 pip 安装阶段超时，可改用下面的方式 B 离线导入。
 
 ### 方式 B：本地 Windows 构建镜像再导入 NAS（飞牛报 401 时用，最稳妥）
 
@@ -241,7 +221,7 @@ docker compose up -d --build
 | 问题 | 排查方向 |
 |---|---|
 | 打不开页面 | `docker compose ps` 看容器是否 healthy；`docker compose logs` 看报错；确认端口未被占用、NAS 防火墙放行 |
-| 飞牛报 `... 401 Unauthorized`（`docker/dockerfile:1` 或 `python:3.12-slim-bookworm`） | 飞牛内置镜像代理 `docker.fnnas.com` 鉴权失效，拉任意 docker.io 镜像都会 401，与本项目无关。已移除 Dockerfile 的语法前端指令；可在飞牛 Docker 设置中换用 `https://docker.1ms.run`，或在 compose 取消 `build.args` 注释指定 `BASE_IMAGE` 走第三方源；也可直接按方式 B 用 `jav-scraper-image.tar` + `docker-compose.offline.yml` 离线导入 |
+| 飞牛报 `... 401 Unauthorized`（`docker/dockerfile:1` 或 `python:3.12-slim-bookworm`） | 飞牛内置镜像代理 `docker.fnnas.com` 鉴权失效，拉任意 docker.io 镜像都会 401，与本项目无关。本包 Dockerfile 默认已改用 `docker.1ms.run/library/python:3.12-slim-bookworm`；若报 `docker.io/library/python` 说明 NAS 上还是旧文件，请重新解压覆盖部署目录。仍不行则按方式 B 用 `jav-scraper-image.tar` + `docker-compose.offline.yml` 离线导入 |
 | 忘记密码 | `docker logs jav-scraper` 查随机密码；若设置过固定 `WEB_PASSWORD`，修改 compose 后 `docker compose up -d`，或删除 `config/web_auth.json` 重启以重新生成随机密码 |
 | 代理测试失败 | 见第五节对照表；确认代理 IP 是局域网 IP、协议和端口匹配、代理允许局域网连接 |
 | 刮削不到 / 频繁失败 | 检查代理节点与 JAVDB Cookie；日志中若出现 `strict` 相关提示说明严格模式拦截了直连降级 |

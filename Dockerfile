@@ -1,7 +1,8 @@
 # 支持 linux/amd64 与 linux/arm64（群晖/威联通/绿联/飞牛等 NAS）
 # 不使用语法前端指令，避免部分 NAS 镜像代理（如飞牛 docker.fnnas.com）拉取 docker/dockerfile:1 报 401
-# 飞牛等无法拉取 docker.io 时，可通过 --build-arg BASE_IMAGE=docker.1ms.run/library/python:3.12-slim-bookworm 覆盖基础镜像
-ARG BASE_IMAGE=python:3.12-slim-bookworm
+# 默认使用实测可用的第三方镜像源，绕开部分 NAS（如飞牛 docker.fnnas.com）对 docker.io 的 401；
+# 如需切回 Docker Hub 官方镜像，构建时加 --build-arg BASE_IMAGE=python:3.12-slim-bookworm
+ARG BASE_IMAGE=docker.1ms.run/library/python:3.12-slim-bookworm
 FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
