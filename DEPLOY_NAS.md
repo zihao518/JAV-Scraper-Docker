@@ -1,0 +1,196 @@
+# JAV-Scraper-Docker · NAS 部署教程
+
+面向群晖 / 威联通 / 绿联 / 飞牛等支持 Docker 的 NAS。Web 版保留桌面端全部刮削与整理能力，通过浏览器访问，并支持配置局域网出站代理。
+
+---
+
+## 一、部署前确认
+
+| 项目 | 要求 |
+|---|---|
+| NAS 系统 | 已安装 Docker / Container Manager / Container Station |
+| CPU 架构 | `linux/amd64`（x86_64）优先；`linux/arm64` 也支持（少数 ARM 平台 `curl_cffi` 无 wheel 时自动降级为 `requests`，TLS 指纹伪装关闭，其余功能正常） |
+| 端口 | 默认 `8080`，若被占用可在 `docker-compose.yml` 改左侧端口，如 `"18080:8080"` |
+| 代理 | 若需要代理刮削，先在局域网内准备好代理程序（v2rayN / Clash / OpenClash 等），并开启「允许局域网连接」，记下 **NAS 所在局域网能访问到的代理 IP、端口、协议** |
+| 目录 | 规划好三个目录：配置、源影片、整理输出 |
+
+> **关于代理 IP**：填的是「运行代理程序那台设备的局域网 IP」，不是 `127.0.0.1`。容器内 `127.0.0.1` 指向容器自身。若代理程序就跑在 NAS 本机，填 **NAS 自己的局域网 IP**（如 `192.168.1.10`），不能填 `127.0.0.1`。
+
+---
+
+## 二、部署包文件清单
+
+解压后目录结构（`JAV-Scraper-Docker/`）：
+
+| 文件 / 目录 | 作用 |
+|---|---|
+| `Dockerfile` | 镜像定义（基于 `python:3.12-slim-bookworm`，无 PySide6，无需图形界面） |
+| `docker-compose.yml` | 容器启动配置：端口、三个挂载目录、密码环境变量 |
+| `.env.example` | 密码模板，复制为 `.env` 后填写 `WEB_PASSWORD` |
+| `requirements-web.txt` | Python 依赖（含 `PySocks`，支持 HTTP / SOCKS5 代理） |
+| `core/` `web/` `lib/` `helpers/` `gui/` `player/` | 共享核心层、Web 前后端、原桌面端与在线试看服务 |
+| `main.py` `config.py` `javdb_api.py` `utils.py` | 原项目入口与核心模块 |
+| `DEPLOY_NAS.md` | 本教程 |
+
+> `.env`、`config/`、`media/`、`output/` 均已被 `.dockerignore` 排除，不会打进镜像，也不会上传 GitHub。
+
+---
+
+## 三、安装（选一种方式）
+
+### 方式 A：NAS 上直接构建（推荐，包完整即可）
+
+1. 在 NAS 上新建目录，例如群晖 `/volume1/docker/jav-scraper`（威联通 `/share/Container/jav-scraper`，绿联/飞牛任选共享目录），把整个部署包解压进去。
+
+2. 在同目录创建 `.env` 设置登录密码：
+
+   ```bash
+   cd /volume1/docker/jav-scraper
+   cp .env.example .env
+   vi .env
+   # 改成：WEB_PASSWORD=你的密码
+   ```
+
+   也可以不建 `.env`：首次启动会自动生成随机密码并打印在容器日志里（`docker logs jav-scraper`），登录后再改；但一旦用 `WEB_PASSWORD` 设置，密码就只能改 `.env` 并重启容器，网页内不允许改密。
+
+3. 按需修改 `docker-compose.yml` 的挂载路径（见第四节），然后启动：
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   > 群晖 Container Manager 图形界面：项目 → 新增 → 从「docker-compose.yml」创建 → 选择项目目录 → 完成。首次构建会下载 `python:3.12-slim-bookworm` 与 pip 依赖，需要几分钟。
+
+4. 浏览器打开 `http://<NAS 局域网 IP>:8080`，输入密码登录。
+
+### 方式 B：本地 Windows 构建镜像再导入 NAS（NAS 无法访问 Docker Hub 时用）
+
+在 Windows 上有 Docker Desktop 的机器上，进入部署包目录执行：
+
+```bash
+docker build -t jav-scraper:latest .
+docker save -o jav-scraper-image.tar jav-scraper:latest
+```
+
+把 `jav-scraper-image.tar` 和 `docker-compose.yml`、`.env` 一起拷到 NAS，在 NAS 上执行：
+
+```bash
+docker load -i jav-scraper-image.tar
+docker compose up -d
+```
+
+> 注意这种方式下 `docker-compose.yml` 里若保留 `build: .`，且 NAS 上没有源码，请删掉 `build: .` 两行，只保留 `image: jav-scraper:latest`。架构需与 NAS 一致：x86 NAS 用 `docker build` 默认 amd64；ARM NAS 用 `docker buildx build --platform linux/arm64 -t jav-scraper:latest --load .`。
+
+### 方式 C：GHCR 在线镜像（可选）
+
+仓库打 `v*` tag 时会自动构建并推送双架构镜像到 `ghcr.io/zihao518/jav-scraper-docker:latest`。若 NAS 能顺畅访问 GHCR，可把 compose 中的 `build: .` 删除、把 `image` 改为该地址，直接 `docker compose pull && docker compose up -d`。国内 NAS 拉 GHCR 常超时，优先用方式 A 或 B。
+
+---
+
+## 四、目录挂载与权限
+
+默认 `docker-compose.yml`：
+
+```yaml
+volumes:
+  - ./config:/config   # 设置、Cookie、任务备份、鉴权信息（必须可写）
+  - ./media:/media     # 源影片目录（撤销整理需写回，默认可写）
+  - ./output:/output   # 整理落盘目标（必须可写）
+```
+
+NAS 上建议直接映射到已有的影片库与共享文件夹，例如群晖：
+
+```yaml
+volumes:
+  - /volume1/docker/jav-scraper/config:/config
+  - /volume1/影视/待整理:/media
+  - /volume1/影视/已整理:/output
+```
+
+- Web 端只显示 `/media` 与 `/output` 下的**相对路径**，导入时从目录树勾选，不能填宿主机绝对路径。
+- 任务备份在 `/config/web_tasks.json`，与桌面端数据完全隔离，不会把 NAS 路径和 Windows 路径混在一起。
+- 容器默认以 root 运行，一般无需配置 PUID/PGID；若整理落盘报权限错误，请检查 NAS 共享文件夹的写权限（群晖 File Station / 控制面板 → 共享文件夹 → 权限，给 Docker 运行用户写权限）。
+- 若只用导入、不需要「撤销整理」把文件移回源目录，可把 `/media` 改为 `./media:/media:ro`。
+
+---
+
+## 五、配置局域网代理（关键）
+
+代理是**出站代理**：让容器里的刮削请求经局域网代理出网（例如 NAS 上或电脑上运行的 v2rayN / Clash）。
+
+1. 确保代理程序已开启「允许来自局域网的连接」，并放行防火墙端口。
+2. 浏览器进入 Web 界面 → **设置 → 代理**：
+   - 打开「启用局域网代理」
+   - 协议：`http` 或 `socks5h`（推荐 `socks5h`，由代理服务器解析域名）
+   - 代理 IP / 主机：运行代理程序的设备局域网 IP（如 `192.168.1.10`）
+   - 端口：与协议对应，例如 v2rayN 的 HTTP `10808`、SOCKS `10809`；Clash 的 HTTP `7890`、SOCKS `7891`
+   - 有账号密码时填「用户名 / 密码」
+   - 保持「严格模式」勾选：代理失败时禁止自动降级直连，避免暴露真实出口 IP
+3. 点击「测试连接」，提示 `连接正常 (requests + curl_cffi 均通过 ... 出网)` 即成功，再点「保存代理设置」（保存后也会自动测试一次）。
+
+常见错误对照：
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| 提示不能填 `127.0.0.1` | 容器内它指向容器自身；填宿主机局域网 IP |
+| 连接被拒绝 | 代理程序没开「允许局域网连接」、端口填错、Windows/NAS 防火墙未放行 |
+| `Missing dependencies for SOCKS support` | 镜像版本过旧，需 `PySocks`（本部署包已包含，重建镜像即可） |
+| 协议与端口不匹配 | v2rayN 的 `10808` 是 HTTP、不是 SOCKS；SOCKS 用 `10809` + `socks5h` |
+| 测试通过但刮削失败 | 代理节点本身不可用或触发风控；检查代理程序日志与 JAVDB Cookie |
+
+代理配置统一覆盖 JAVDB、JAV321 灾备、Cookie 自动登录、图片/剧照下载、在线试看提取与流代理，没有绕过缺口。
+
+---
+
+## 六、使用流程与验证
+
+1. **导入**：把影片放到 `/media` 对应目录，在 Web 端「导入」里浏览勾选文件或目录；也可「按番号添加」虚拟番号先试刮。
+2. **刮削**：任务自动排队，进度通过 SSE 实时推送；失败可「重试失败」，双击番号可改番号重刮。
+3. **整理**：刮削成功后点「整理落盘」，按命名模板输出到 `/output`；支持「撤销整理」和「空目录清理」。
+4. **在线试看**：任务行点击试看，打开与主界面同源鉴权的 `/player/?code=<番号>`，HLS.js 已本地化。
+5. **Cookie / 安全**：设置页可粘贴 JAVDB Cookie、查看或修改密码（若用 `WEB_PASSWORD` 则需改 `.env` 重启）。
+
+验证容器正常：
+
+```bash
+docker compose ps                  # STATUS 应为 Up (healthy)
+docker compose logs -f             # 查看实时日志
+```
+
+---
+
+## 七、升级、备份与常用命令
+
+```bash
+# 备份配置与任务数据（升级前建议执行）
+tar -czf jav-scraper-config-backup.tgz config/
+
+# 更新代码后重建并重启（保留 /config /media /output 数据）
+docker compose down
+# 用新版部署包覆盖源码文件，或 git pull
+docker compose up -d --build
+```
+
+| 命令 | 作用 |
+|---|---|
+| `docker compose up -d --build` | 构建并后台启动 |
+| `docker compose down` | 停止并移除容器（不删挂载目录数据） |
+| `docker compose restart` | 重启容器 |
+| `docker compose logs -f` | 跟踪日志 |
+| `docker compose pull` | 拉取远程镜像（使用 GHCR 镜像时） |
+
+容器重启后任务列表会从 `/config/web_tasks.json` 恢复，原「运行中」的任务重置为「等待中」等待手动重试，不会自动续跑，避免半截文件或重复落盘。
+
+---
+
+## 八、故障排查
+
+| 问题 | 排查方向 |
+|---|---|
+| 打不开页面 | `docker compose ps` 看容器是否 healthy；`docker compose logs` 看报错；确认端口未被占用、NAS 防火墙放行 |
+| 忘记密码 | `docker logs jav-scraper` 查首次随机密码；若设置过 `WEB_PASSWORD`，改 `.env` 后 `docker compose up -d` |
+| 代理测试失败 | 见第五节对照表；确认代理 IP 是局域网 IP、协议和端口匹配、代理允许局域网连接 |
+| 刮削不到 / 频繁失败 | 检查代理节点与 JAVDB Cookie；日志中若出现 `strict` 相关提示说明严格模式拦截了直连降级 |
+| 整理落盘失败 | 检查 `/output` 写权限、目标路径是否被 NAS 共享文件夹只读限制 |
+| 在线试看无画面 | 确认代理可用（部分站点需代理），查看浏览器控制台与 `docker compose logs` |
+| ARM NAS 安装 `curl_cffi` 失败 | Dockerfile 已做降级处理，日志出现 `WARNING: curl_cffi wheel unavailable` 属正常，将自动使用 `requests` |

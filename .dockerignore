@@ -19,3 +19,9 @@ README.md
 API_DOCUMENTATION.md
 screenshot.png
 app_icon_orig.png
+.env
+.env.example
+DEPLOY_NAS.md
+config/
+media/
+output/
