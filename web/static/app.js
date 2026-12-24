@@ -203,8 +203,15 @@
     } catch (e) { toast(e.message, true); }
   }
   function openOutputPicker() {
+    const picker = $('output-picker');
+    if (!picker.classList.contains('hidden')) { picker.classList.add('hidden'); return; }
     outputPickerPath = '';
-    $('output-picker-modal').classList.remove('hidden');
+    // 浮层用 fixed 定位到浏览按钮上方，避免被设置弹窗的滚动区裁剪
+    const row = document.querySelector('.output-dir-row').getBoundingClientRect();
+    picker.style.left = row.left + 'px';
+    picker.style.width = row.width + 'px';
+    picker.style.bottom = (window.innerHeight - row.top + 8) + 'px';
+    picker.classList.remove('hidden');
     loadOutputPicker();
   }
 
@@ -289,8 +296,14 @@
   $('btn-browse-output').onclick = openOutputPicker;
   $('btn-pick-output').onclick = () => {
     $('set-output-dir').value = outputPickerPath ? `${outputPickerRoot}/${outputPickerPath}` : outputPickerRoot;
-    $('output-picker-modal').classList.add('hidden');
+    $('output-picker').classList.add('hidden');
   };
+  $('btn-close-output-picker').onclick = () => $('output-picker').classList.add('hidden');
+  document.addEventListener('click', (e) => {
+    const picker = $('output-picker');
+    if (picker.classList.contains('hidden')) return;
+    if (!e.target.closest('.output-dir-row')) picker.classList.add('hidden');
+  });
   $('btn-settings').onclick = () => run(openSettings);
   $('btn-cleanup').onclick = () => run(openCleanup);
 

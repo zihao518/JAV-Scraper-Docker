@@ -138,5 +138,13 @@ td.code input { width: 110px; padding: 4px 6px; font-weight: 600; color: var(--g
 .template-table th, .template-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
 .template-table th { color: var(--muted); font-weight: normal; }
 
-/* 输出目录选择弹窗从设置弹窗里打开，必须盖在设置弹窗之上 */
-#output-picker-modal { z-index: 110; }
+/* 输出目录选择：锚定在浏览按钮上方弹出的浮层，不再用全屏弹窗 */
+.output-dir-row { position: relative; }
+.output-picker {
+  position: fixed; z-index: 120;
+  background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.5);
+}
+.output-picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--text); font-size: 13px; }
+.output-picker-list { max-height: 220px; overflow: auto; }
+.output-picker-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
