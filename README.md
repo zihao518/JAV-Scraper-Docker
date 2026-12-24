@@ -83,7 +83,7 @@ Web 端只显示挂载根下的**相对路径**，导入改为「从挂载目录
 - **实时进度**：通过 SSE 推送，容器重启后恢复任务列表，运行中的任务重置为「等待中」待手动重试，不自动续跑。
 - **在线试看**：与主界面同源鉴权，访问 `/player/?code=<番号>`；HLS.js 已本地化，无需外网 CDN。
 - **架构**：`linux/amd64` 优先，同时支持 `linux/arm64`；缺少 `curl_cffi` wheel 的架构会自动降级到标准 `requests`（TLS 指纹伪装能力随之关闭）。
-- **镜像发布**：打 `v*` tag 时，`.github/workflows/docker.yml` 会自动构建双架构镜像并推送到 GHCR；NAS 也可直接 `docker pull ghcr.io/<用户名>/jav-scraper:latest`。
+- **镜像发布**：打 `v*` tag 时，`.github/workflows/docker.yml` 会自动构建双架构镜像并推送到 GHCR；NAS 也可直接 `docker pull ghcr.io/zihao518/jav-scraper-docker:latest`。
 
 ---
 
