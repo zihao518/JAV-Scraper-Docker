@@ -1,0 +1,24 @@
+# 飞牛 / 离线镜像专用 compose：不构建、不联网拉取任何镜像
+# 用法：
+#   1) docker load -i jav-scraper-image.tar
+#   2) 按需修改下方 WEB_PASSWORD 与 /config /media /output 的宿主机路径
+#   3) docker compose -f docker-compose.offline.yml up -d
+#   4) docker logs jav-scraper   # WEB_PASSWORD 留空时在这里查看随机密码
+services:
+  jav-scraper:
+    image: jav-scraper:latest
+    container_name: jav-scraper
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      # 直接填写访问密码；留空（""）则首次启动随机生成密码并打印在容器日志
+      WEB_PASSWORD: ""
+    volumes:
+      # 设置、Cookie、任务备份、日志、鉴权信息
+      - ./config:/config
+      # 源影片目录（撤销整理需写回，默认可写）
+      - ./media:/media
+      # 整理落盘目标目录（必须可写）
+      - ./output:/output
