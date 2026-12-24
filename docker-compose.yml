@@ -1,0 +1,19 @@
+services:
+  jav-scraper:
+    build: .
+    image: jav-scraper:latest
+    container_name: jav-scraper
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      # 强烈建议在此设置访问密码；若留空，首次启动会随机生成密码并打印在容器日志中
+      WEB_PASSWORD: "${WEB_PASSWORD:-}"
+    volumes:
+      # 设置、Cookie、任务备份、日志、鉴权信息
+      - ./config:/config
+      # 源影片目录（如需「撤销整理」把文件移回源目录，需保持可写；只用导入时也可加 :ro）
+      - ./media:/media
+      # 整理落盘目标目录（必须可写，注意 NAS 共享文件夹权限）
+      - ./output:/output

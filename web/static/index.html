@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAV SCRAPER · Web</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- 登录遮罩 -->
+  <div id="login-overlay" class="overlay hidden">
+    <form id="login-form" class="login-card">
+      <div class="logo">🏷️</div>
+      <h1>JAV SCRAPER</h1>
+      <p class="muted">局域网 Web 版 · 请输入访问密码</p>
+      <input id="login-password" type="password" placeholder="访问密码" autocomplete="current-password" required>
+      <div id="login-error" class="error-text"></div>
+      <button type="submit" class="btn primary full">登录</button>
+    </form>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand"><span class="logo-sm">🏷️</span><strong>JAV SCRAPER</strong><span class="badge">Web / Docker</span></div>
+      <div class="top-actions">
+        <span id="sse-status" class="sse-dot" title="实时连接状态">● 连接中</span>
+        <button id="btn-scrape" class="btn primary">开始刮削</button>
+        <button id="btn-organize" class="btn gold">执行整理落盘</button>
+        <button id="btn-retry" class="btn">重试失败</button>
+        <button id="btn-cleanup" class="btn">清理空目录</button>
+        <button id="btn-settings" class="btn">设置</button>
+        <button id="btn-logout" class="btn ghost">退出</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="left-pane">
+        <div class="card import-bar">
+          <div class="import-row">
+            <button id="btn-browse" class="btn gold">📂 从挂载目录导入</button>
+            <input id="virtual-code" type="text" placeholder="手动输入番号，如 IPX-123" maxlength="40">
+            <button id="btn-virtual" class="btn">添加虚拟任务</button>
+            <button id="btn-clear" class="btn ghost" title="清空任务列表">清空列表</button>
+          </div>
+          <div class="muted small">源目录只读挂载于 <code>/media</code>，归档目录为 <code>/output</code>；导入后自动后台刮削。</div>
+        </div>
+
+        <div class="card table-card">
+          <div class="filter-bar">
+            <input id="search" type="text" placeholder="搜索番号或文件名...">
+            <div class="pills" id="filter-pills">
+              <button class="pill active" data-filter="all">全部</button>
+              <button class="pill" data-filter="pending">待处理</button>
+              <button class="pill" data-filter="running">进行中</button>
+              <button class="pill" data-filter="success">已成功</button>
+              <button class="pill" data-filter="failed">失败</button>
+            </div>
+            <span id="task-count" class="muted small"></span>
+          </div>
+          <div class="table-wrap">
+            <table id="task-table">
+              <thead>
+                <tr><th style="width:44px">#</th><th>文件 / 相对路径</th><th style="width:130px">番号（双击编辑）</th><th style="width:220px">状态 / 进度</th><th style="width:120px">操作</th></tr>
+              </thead>
+              <tbody id="task-body"></tbody>
+            </table>
+            <div id="empty-hint" class="empty-hint hidden">暂无任务，点击「从挂载目录导入」或手动输入番号开始。</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card preview-pane" id="preview-pane">
+        <div class="preview-empty">选中左侧任务查看刮削详情</div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 目录浏览弹窗 -->
+  <div id="browse-modal" class="overlay hidden">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h2>从挂载目录导入</h2>
+        <button class="close" data-close="browse-modal">✕</button>
+      </div>
+      <div class="browse-tabs">
+        <button class="pill active" data-root="media">源目录 /media</button>
+        <button class="pill" data-root="output">归档目录 /output</button>
+      </div>
+      <div id="browse-path" class="path-line"></div>
+      <div id="browse-list" class="browse-list"></div>
+      <div class="modal-foot">
+        <span id="browse-selection" class="muted small">未选择</span>
+        <div>
+          <button class="btn" data-close="browse-modal">取消</button>
+          <button id="btn-import-selected" class="btn gold">导入选中</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settings-modal" class="overlay hidden">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h2>设置</h2>
+        <button class="close" data-close="settings-modal">✕</button>
+      </div>
+      <div class="tabs" id="settings-tabs">
+        <button class="pill active" data-tab="basic">基础</button>
+        <button class="pill" data-tab="proxy">代理</button>
+        <button class="pill" data-tab="cookie">Cookie</button>
+        <button class="pill" data-tab="security">安全</button>
+      </div>
+      <div class="modal-body">
+        <div id="tab-basic" class="tab-panel">
+          <label>保存目标路径（/output 内）
+            <div class="inline"><input id="set-output-dir" type="text"><button id="btn-browse-output" class="btn">浏览</button></div>
+          </label>
+          <label>重命名模板 <input id="set-template" type="text"></label>
+          <label>冲突策略
+            <select id="set-conflict">
+              <option value="keep_both">保留两者（加「_副本」后缀）</option>
+              <option value="skip">跳过已存在文件</option>
+              <option value="only_meta">仅写元数据，不移动视频</option>
+              <option value="overwrite">覆盖已存在文件</option>
+            </select>
+          </label>
+          <div class="grid2">
+            <label>刮削并发数（1–8）<input id="set-concurrency" type="number" min="1" max="8"></label>
+            <label>请求最小间隔（秒）<input id="set-rate" type="number" min="0.1" max="60" step="0.1"></label>
+          </div>
+          <div class="checks">
+            <label><input id="set-samples" type="checkbox"> 下载 8 线程剧照样品</label>
+            <label><input id="set-subtitle-tag" type="checkbox"> 写入「中文字幕」标签</label>
+          </div>
+          <div class="form-foot"><button id="btn-save-basic" class="btn gold">保存基础设置</button></div>
+        </div>
+
+        <div id="tab-proxy" class="tab-panel hidden">
+          <div class="proxy-note">开启后，容器内所有刮削请求（JAVDB / JAV321 灾备 / 图片 / Cookie 登录 / 在线试看）均经局域网代理出网；默认<strong>严格模式</strong>禁止直连降级。</div>
+          <label class="switch"><input id="set-proxy-enabled" type="checkbox"> <span>启用局域网代理</span></label>
+          <div class="grid3">
+            <label>协议
+              <select id="set-proxy-scheme"><option value="http">http</option><option value="socks5">socks5</option><option value="socks5h">socks5h</option></select>
+            </label>
+            <label>代理 IP / 主机<input id="set-proxy-host" type="text" placeholder="192.168.1.10"></label>
+            <label>端口<input id="set-proxy-port" type="number" min="1" max="65535" placeholder="7890"></label>
+          </div>
+          <div class="grid2">
+            <label>用户名（可选）<input id="set-proxy-user" type="text" autocomplete="off"></label>
+            <label>密码（可选）<input id="set-proxy-pass" type="password" autocomplete="new-password"></label>
+          </div>
+          <label class="switch"><input id="set-proxy-strict" type="checkbox" checked> <span>严格模式：代理失败时禁止直连降级</span></label>
+          <div class="proxy-actions">
+            <button id="btn-test-proxy" class="btn">测试连接</button>
+            <button id="btn-save-proxy" class="btn gold">保存代理设置</button>
+            <span id="proxy-status" class="muted small"></span>
+          </div>
+        </div>
+
+        <div id="tab-cookie" class="tab-panel hidden">
+          <div class="proxy-note">粘贴 JAVDB 的 Cookie 字符串（<code>k=v; k2=v2</code>），保存在 <code>/config/cookies.json</code>，与桌面版格式兼容。</div>
+          <textarea id="set-cookie" rows="6" placeholder="例如: _ga=xxx; session=yyy"></textarea>
+          <div class="form-foot"><button id="btn-save-cookie" class="btn gold">保存 Cookie</button></div>
+        </div>
+
+        <div id="tab-security" class="tab-panel hidden">
+          <div class="proxy-note">单密码保护全部页面、API、SSE 与在线试看。若通过环境变量 <code>WEB_PASSWORD</code> 设置，需修改 compose 文件并重启容器。</div>
+          <label>当前密码<input id="set-old-pw" type="password" autocomplete="current-password"></label>
+          <label>新密码（至少 6 位）<input id="set-new-pw" type="password" autocomplete="new-password"></label>
+          <div class="form-foot"><button id="btn-save-pw" class="btn gold">修改密码</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清理空目录弹窗 -->
+  <div id="cleanup-modal" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-head"><h2>清理空目录</h2><button class="close" data-close="cleanup-modal">✕</button></div>
+      <div id="cleanup-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn" data-close="cleanup-modal">取消</button>
+        <button id="btn-confirm-cleanup" class="btn gold">确认删除所选空目录</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

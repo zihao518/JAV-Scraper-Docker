@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+# 支持 linux/amd64 与 linux/arm64（群晖/威联通/绿联/飞牛等 NAS）
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TZ=Asia/Shanghai \
+    JAV_SCRAPER_DATA_DIR=/config \
+    JAV_SCRAPER_OUTPUT_DIR=/output \
+    JAV_SCRAPER_MEDIA_DIR=/media \
+    WEB_PORT=8080
+
+WORKDIR /app
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-web.txt .
+# 强制使用预编译 wheel，避免 NAS 上缺少编译工具链；
+# curl_cffi 单独安装，个别 arm64 平台无 wheel 时自动回退到标准 requests（core/http_compat.py）
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements-web.txt \
+ && (pip install --no-cache-dir --only-binary=:all: "curl_cffi>=0.7.0" \
+     || echo "WARNING: curl_cffi wheel unavailable on this arch, falling back to requests")
+
+COPY . .
+RUN mkdir -p /config /media /output
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/auth/status', timeout=3)" || exit 1
+
+CMD ["python", "-m", "web"]

@@ -1,0 +1,7 @@
+# Web / Docker 运行依赖（不含 PySide6，镜像更小且无需无头显示）
+requests>=2.31.0
+cffi>=1.15.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+Pillow>=10.0.0
+flask>=3.0.0
