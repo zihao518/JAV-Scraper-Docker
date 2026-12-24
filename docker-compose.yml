@@ -14,7 +14,6 @@ services:
     environment:
       TZ: Asia/Shanghai
       # 直接在此填写访问密码；保持留空（""）则首次启动随机生成密码并打印在容器日志：
-      #   docker logs jav-scraper
       # 若填写了密码，此后改密需在此修改并重启容器；留空模式下可在网页「设置 → 安全」改密
       WEB_PASSWORD: ""
     volumes:
