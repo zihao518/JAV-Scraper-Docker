@@ -14,7 +14,7 @@ _WIN_MAX_DIR_LEN = 200
 
 
 def clean_path_component(val: str) -> str:
-    """
+    r"""
     把一个路径分量清洗成三大平台都合法的目录名：
     - 替换 \ / : * ? " < > | 与控制字符（Windows 全部非法，POSIX 至少 / 非法）
     - 去掉首尾空白与结尾的 . （Windows 会静默截掉结尾的点/空格，导致路径不一致）
