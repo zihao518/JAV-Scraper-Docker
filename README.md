@@ -1,4 +1,4 @@
-# 🏷️ JAV SCRAPER
+# 🏷️ 基于swlfigo/jav-scraper的项目加入docker部署
 
 <div align="center">
   <p><b>高性能、多线程异步 JAV 影片本地整理与元数据刮削利器</b></p>
