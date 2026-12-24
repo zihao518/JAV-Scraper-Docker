@@ -25,14 +25,13 @@
 | 文件 / 目录 | 作用 |
 |---|---|
 | `Dockerfile` | 镜像定义（基于 `python:3.12-slim-bookworm`，无 PySide6，无需图形界面） |
-| `docker-compose.yml` | 容器启动配置：端口、三个挂载目录、密码环境变量 |
-| `.env.example` | 密码模板，复制为 `.env` 后填写 `WEB_PASSWORD` |
+| `docker-compose.yml` | 容器启动配置：端口、三个挂载目录、密码环境变量 `WEB_PASSWORD` |
 | `requirements-web.txt` | Python 依赖（含 `PySocks`，支持 HTTP / SOCKS5 代理） |
 | `core/` `web/` `lib/` `helpers/` `gui/` `player/` | 共享核心层、Web 前后端、原桌面端与在线试看服务 |
 | `main.py` `config.py` `javdb_api.py` `utils.py` | 原项目入口与核心模块 |
 | `DEPLOY_NAS.md` | 本教程 |
 
-> `.env`、`config/`、`media/`、`output/` 均已被 `.dockerignore` 排除，不会打进镜像，也不会上传 GitHub。
+> `config/`、`media/`、`output/` 均已被 `.dockerignore` 排除，不会打进镜像，也不会上传 GitHub。密码只在 `docker-compose.yml` 的 `WEB_PASSWORD` 中配置，无需额外 `.env` 文件。
 
 ---
 
@@ -42,16 +41,17 @@
 
 1. 在 NAS 上新建目录，例如群晖 `/volume1/docker/jav-scraper`（威联通 `/share/Container/jav-scraper`，绿联/飞牛任选共享目录），把整个部署包解压进去。
 
-2. 在同目录创建 `.env` 设置登录密码：
+2. 编辑 `docker-compose.yml` 中的 `WEB_PASSWORD`：
 
-   ```bash
-   cd /volume1/docker/jav-scraper
-   cp .env.example .env
-   vi .env
-   # 改成：WEB_PASSWORD=你的密码
+   ```yaml
+   environment:
+     TZ: Asia/Shanghai
+     WEB_PASSWORD: ""        # 留空 → 首次启动随机生成密码并打印在容器日志
+     # WEB_PASSWORD: "你的密码"  # 也可直接填写固定密码
    ```
 
-   也可以不建 `.env`：首次启动会自动生成随机密码并打印在容器日志里（`docker logs jav-scraper`），登录后再改；但一旦用 `WEB_PASSWORD` 设置，密码就只能改 `.env` 并重启容器，网页内不允许改密。
+   - **留空直接启动（推荐）**：首次启动会随机生成密码并打印在容器日志中（`docker logs jav-scraper`），登录后在「设置 → 安全」中可自行修改，重启容器不会改变已生成的密码。
+   - **填写固定密码**：每次启动以 compose 中的密码为准；此后改密需修改此处并重启容器，网页内不允许改密。
 
 3. 按需修改 `docker-compose.yml` 的挂载路径（见第四节），然后启动：
 
@@ -72,7 +72,7 @@ docker build -t jav-scraper:latest .
 docker save -o jav-scraper-image.tar jav-scraper:latest
 ```
 
-把 `jav-scraper-image.tar` 和 `docker-compose.yml`、`.env` 一起拷到 NAS，在 NAS 上执行：
+把 `jav-scraper-image.tar` 和 `docker-compose.yml` 一起拷到 NAS，在 NAS 上执行：
 
 ```bash
 docker load -i jav-scraper-image.tar
@@ -148,7 +148,7 @@ volumes:
 2. **刮削**：任务自动排队，进度通过 SSE 实时推送；失败可「重试失败」，双击番号可改番号重刮。
 3. **整理**：刮削成功后点「整理落盘」，按命名模板输出到 `/output`；支持「撤销整理」和「空目录清理」。
 4. **在线试看**：任务行点击试看，打开与主界面同源鉴权的 `/player/?code=<番号>`，HLS.js 已本地化。
-5. **Cookie / 安全**：设置页可粘贴 JAVDB Cookie、查看或修改密码（若用 `WEB_PASSWORD` 则需改 `.env` 重启）。
+5. **Cookie / 安全**：设置页可粘贴 JAVDB Cookie；若 `WEB_PASSWORD` 留空可直接修改密码，若填写了固定密码则需改 compose 并重启容器。
 
 验证容器正常：
 
@@ -188,7 +188,7 @@ docker compose up -d --build
 | 问题 | 排查方向 |
 |---|---|
 | 打不开页面 | `docker compose ps` 看容器是否 healthy；`docker compose logs` 看报错；确认端口未被占用、NAS 防火墙放行 |
-| 忘记密码 | `docker logs jav-scraper` 查首次随机密码；若设置过 `WEB_PASSWORD`，改 `.env` 后 `docker compose up -d` |
+| 忘记密码 | `docker logs jav-scraper` 查随机密码；若设置过固定 `WEB_PASSWORD`，修改 compose 后 `docker compose up -d`，或删除 `config/web_auth.json` 重启以重新生成随机密码 |
 | 代理测试失败 | 见第五节对照表；确认代理 IP 是局域网 IP、协议和端口匹配、代理允许局域网连接 |
 | 刮削不到 / 频繁失败 | 检查代理节点与 JAVDB Cookie；日志中若出现 `strict` 相关提示说明严格模式拦截了直连降级 |
 | 整理落盘失败 | 检查 `/output` 写权限、目标路径是否被 NAS 共享文件夹只读限制 |

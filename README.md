@@ -52,15 +52,20 @@ Web 版与桌面版共用同一套刮削/整理核心（`core/`、`lib/`、`help
 
 ### 1. 快速启动
 
-在 NAS 上新建目录（如 `/volume1/docker/jav-scraper`），把 `Dockerfile`、`docker-compose.yml`、`requirements-web.txt` 与源码放进去，然后：
+在 NAS 上新建目录（如 `/volume1/docker/jav-scraper`），把 `Dockerfile`、`docker-compose.yml`、`requirements-web.txt` 与源码放进去，按需编辑 `docker-compose.yml` 中的 `WEB_PASSWORD`：
+
+```yaml
+WEB_PASSWORD: ""            # 留空则首次启动随机生成密码并打印在容器日志
+# WEB_PASSWORD: "你的密码"  # 或直接在此填写固定密码
+```
+
+然后启动：
 
 ```bash
-# 建议先在同级目录创建 .env 设置访问密码
-echo 'WEB_PASSWORD=你的密码' > .env
 docker compose up -d --build
 ```
 
-浏览器访问 `http://<NAS 局域网 IP>:8080`。若未设置 `WEB_PASSWORD`，首次启动会在容器日志中生成并打印一个随机密码（`docker logs jav-scraper`），登录后在「设置 → 安全」中修改。
+浏览器访问 `http://<NAS 局域网 IP>:8080`。`WEB_PASSWORD` 留空时，首次启动会随机生成密码并打印在容器日志（`docker logs jav-scraper`），登录后在「设置 → 安全」中修改；若填写了固定密码，此后改密需修改 compose 并重启容器。
 
 ### 2. 目录挂载与权限
 

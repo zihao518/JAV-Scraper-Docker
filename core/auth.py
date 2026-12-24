@@ -50,16 +50,16 @@ class AuthManager:
             self._data["salt"] = secrets.token_hex(16)
             self._data["hash"] = _hash_password(env_pw, self._data["salt"])
             self._save()
-        elif not self._data.get("hash"):
-            # 首次启动且未通过 WEB_PASSWORD 设置：生成随机密码打印到容器日志
+        elif not self._data.get("hash") or self._data.get("env_managed"):
+            # 未设置 WEB_PASSWORD（含从 compose 中移除的情况）：生成随机密码打印到容器日志
             generated = secrets.token_urlsafe(12)
             self._data["env_managed"] = False
             self._data["salt"] = secrets.token_hex(16)
             self._data["hash"] = _hash_password(generated, self._data["salt"])
             self._save()
             log.warning("=" * 68)
-            log.warning("首次启动：Web 登录密码为  %s", generated)
-            log.warning("请妥善保存，登录后可修改；或在 compose 中设置 WEB_PASSWORD")
+            log.warning("Web 登录密码为  %s", generated)
+            log.warning("请妥善保存，登录后在「设置 → 安全」中修改；或在 docker-compose.yml 的 WEB_PASSWORD 中指定")
             log.warning("=" * 68)
 
     def _save(self) -> None:
