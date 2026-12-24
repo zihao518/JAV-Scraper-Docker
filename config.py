@@ -75,7 +75,9 @@ OUTPUT_DIR = {
 
 # 提供按需创建输出目录的函数，防止在未运行任务时污染 Downloads 文件夹
 def ensure_output_dirs():
-    for dir_path in OUTPUT_DIR.values():
+    # 只建输出根目录；csv/json/images/magnets 子目录在真正导出时按需创建，
+    # 避免 Web 版输出文件夹里出现一堆空目录
+    for dir_path in [OUTPUT_DIR['root']]:
         try:
             dir_path.mkdir(parents=True, exist_ok=True)
         except OSError:

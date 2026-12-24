@@ -49,8 +49,8 @@ class JSONExporter:
             import config
             output_dir = config.OUTPUT_DIR['json']
         self.output_dir = Path(output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-    
+        # 不在初始化时建目录：Web 版不使用导出功能，避免在输出目录生成空的 json 文件夹
+
     def save_actor_works(self, actor_name: str, actor_id: str, 
                          works: List[Dict], actor_url: str) -> Dict:
         """
@@ -73,6 +73,7 @@ class JSONExporter:
             "count": len(works)
         }
         
+        self.output_dir.mkdir(parents=True, exist_ok=True)
         filename = self.output_dir / f"{sanitize_filename(actor_name)}_works.json"
         with open(filename, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -195,8 +196,8 @@ class MagnetExporter:
             import config
             output_dir = config.OUTPUT_DIR['magnets']
         self.output_dir = Path(output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-    
+        # 不在初始化时建目录：Web 版不使用导出功能，避免在输出目录生成空的 magnets 文件夹
+
     def save_magnets(self, works: List[Dict], filename: str):
         """
         保存磁力链接
@@ -205,6 +206,7 @@ class MagnetExporter:
             works: 作品列表
             filename: 文件名
         """
+        self.output_dir.mkdir(parents=True, exist_ok=True)
         filepath = self.output_dir / filename
         
         with open(filepath, 'w', encoding='utf-8') as f:
