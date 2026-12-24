@@ -52,7 +52,9 @@ cookies.json
 config_local.py
 .env
 
-# 输出目录
+# Docker 本地运行时挂载目录（含鉴权数据，勿提交）
+/config/
+/media/
 /output/
 settings_backup.json
 tasks_backup.json
