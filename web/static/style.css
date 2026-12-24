@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #101216;
   --card: #191c22;
   --card2: #20242c;
@@ -31,6 +32,13 @@ code { background: #262b34; padding: 1px 5px; border-radius: 4px; color: var(--g
 
 input, select, textarea { background: #12151a; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font: inherit; outline: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+/* 浏览器自动填充会把输入框刷成白底，用内阴影覆盖回深色 */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #12151a inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  transition: background-color 9999s ease-in-out 0s;
+}
 label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
 label input, label select, label textarea { display: block; width: 100%; margin-top: 5px; color: var(--text); }
 label.switch, label.checks label { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
@@ -129,3 +137,6 @@ td.code input { width: 110px; padding: 4px 6px; font-weight: 600; color: var(--g
 .template-table { border-collapse: collapse; margin: 8px 0; font-size: 12px; }
 .template-table th, .template-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
 .template-table th { color: var(--muted); font-weight: normal; }
+
+/* 输出目录选择弹窗从设置弹窗里打开，必须盖在设置弹窗之上 */
+#output-picker-modal { z-index: 110; }
