@@ -1,0 +1,44 @@
+# 单挂载版 compose：源目录与落盘目录在同一块盘、同一个父目录下时推荐使用。
+#
+# 原理：默认 docker-compose.yml 把 /media 与 /output 作为两个独立挂载点，
+# 容器内跨挂载移动文件只能整文件复制再删源文件，大文件慢且占双倍临时空间。
+# 本文件只挂载共同父目录一次（/data），待刮削与落盘是其下的两个子目录，
+# 同一挂载内移动即同盘改名，瞬间完成。
+#
+# 使用方法：
+#   1. 把下面 /vol3/1000/迅雷下载 改成你的父目录（待刮削、落盘两个子目录都在它下面）
+#   2. 按子目录实际名称修改 JAV_SCRAPER_MEDIA_DIR / JAV_SCRAPER_OUTPUT_DIR
+#   3. 启动：docker compose -f docker-compose.single-mount.yml up -d --build
+#   4. 若网页「设置」里保存过旧的输出目录路径，启动后确认输出目录为
+#      JAV_SCRAPER_OUTPUT_DIR 指向的子目录，不对就改过来保存
+#
+# 注意：容器可看到父目录下的全部内容。介意的话，把待刮削与落盘目录
+# 放到一个专用父目录下再挂载。
+services:
+  jav-scraper:
+    build:
+      context: .
+      # 基础镜像默认已在 Dockerfile 中设为 docker.m.daocloud.io/library/python:3.12-slim-bookworm
+      # 如需改回 Docker Hub 官方镜像，取消下面两行注释：
+      # args:
+      #   BASE_IMAGE: python:3.12-slim-bookworm
+    image: jav-scraper:latest
+    container_name: jav-scraper
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      # 直接在此填写访问密码；保持留空（""）则首次启动随机生成密码并打印在容器日志：
+      #   docker logs jav-scraper
+      # 若填写了密码，此后改密需在此修改并重启容器；留空模式下可在网页「设置 → 安全」改密
+      WEB_PASSWORD: ""
+      # 父目录挂载到 /data 后，源目录与落盘目录用子目录路径指定（按实际名称修改）
+      JAV_SCRAPER_MEDIA_DIR: /data/待刮削
+      JAV_SCRAPER_OUTPUT_DIR: /data/已刮削
+    volumes:
+      # 设置、Cookie、任务备份、日志、鉴权信息
+      - ./config:/config
+      # 源影片与落盘目录的共同父目录（只挂载一次，移动文件为同盘改名）
+      # 改成你的实际路径，例如飞牛：/vol3/1000/迅雷下载:/data
+      - /vol3/1000/迅雷下载:/data
