@@ -63,7 +63,9 @@
 
 4. 浏览器打开 `http://<NAS 局域网 IP>:8080`，输入密码登录。
 
-### 方式 B：本地 Windows 构建镜像再导入 NAS（NAS 无法访问 Docker Hub 时用）
+### 方式 B：本地 Windows 构建镜像再导入 NAS（NAS 无法构建 / 镜像源报 401 时用）
+
+飞牛 NAS 的镜像代理 `docker.fnnas.com` 常对部分镜像返回 `401 Unauthorized`，导致在线构建失败。最稳妥的办法是在本地 Windows 构建好镜像，导出后导入 NAS，完全绕过 NAS 上的镜像拉取。
 
 在 Windows 上有 Docker Desktop 的机器上，进入部署包目录执行：
 
@@ -190,6 +192,7 @@ docker compose up -d --build
 | 问题 | 排查方向 |
 |---|---|
 | 打不开页面 | `docker compose ps` 看容器是否 healthy；`docker compose logs` 看报错；确认端口未被占用、NAS 防火墙放行 |
+| 飞牛报 `docker/dockerfile:1 ... 401 Unauthorized` | 飞牛镜像代理 `docker.fnnas.com` 拒绝拉取 BuildKit 前端镜像；本包 Dockerfile 已移除 `# syntax=` 指令。若换源后仍无法拉取 `python:3.12-slim-bookworm`，改用方式 B 本地构建 + `docker load` 导入 |
 | 忘记密码 | `docker logs jav-scraper` 查随机密码；若设置过固定 `WEB_PASSWORD`，修改 compose 后 `docker compose up -d`，或删除 `config/web_auth.json` 重启以重新生成随机密码 |
 | 代理测试失败 | 见第五节对照表；确认代理 IP 是局域网 IP、协议和端口匹配、代理允许局域网连接 |
 | 刮削不到 / 频繁失败 | 检查代理节点与 JAVDB Cookie；日志中若出现 `strict` 相关提示说明严格模式拦截了直连降级 |
