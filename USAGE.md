@@ -90,7 +90,7 @@
 
 ### 2. Cookie
 
-粘贴 JAVDB 的 Cookie 字符串（格式 `k=v; k2=v2`），保存到 `/config/cookies.json`（与桌面版兼容）。遇到 JAVDB 要求登录或频繁失败时，更新此处 Cookie。
+粘贴 JAVDB 的 Cookie 字符串（格式 `k=v; k2=v2`），保存到 `/config/cookies.json`。遇到 JAVDB 要求登录或频繁失败时，更新此处 Cookie。
 
 ### 3. 安全
 

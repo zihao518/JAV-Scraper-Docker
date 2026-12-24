@@ -1,6 +1,6 @@
 # JAV-Scraper-Docker · NAS 部署教程
 
-面向群晖 / 威联通 / 绿联 / 飞牛等支持 Docker 的 NAS。Web 版保留桌面端全部刮削与整理能力，通过浏览器访问，并支持配置局域网出站代理。
+面向群晖 / 威联通 / 绿联 / 飞牛等支持 Docker 的 NAS。全部刮削与整理能力通过浏览器使用，支持配置局域网出站代理；本仓库仅提供 Docker/Web 部署，不涉及桌面客户端。
 
 ---
 
@@ -29,8 +29,8 @@
 | `docker-compose.offline.yml` | 离线镜像专用启动配置（不含 `build: .`，配合 `docker load -i` 使用） |
 | `scripts/nas-build.sh` | 飞牛/国内 NAS 一键在线构建脚本：自动探测可用镜像源、缓存基础镜像、构建并启动 |
 | `requirements-web.txt` | Python 依赖（含 `PySocks`，支持 HTTP / SOCKS5 代理） |
-| `core/` `web/` `lib/` `helpers/` `gui/` `player/` | 共享核心层、Web 前后端、原桌面端与在线试看服务 |
-| `main.py` `config.py` `javdb_api.py` `utils.py` | 原项目入口与核心模块 |
+| `core/` `web/` `lib/` `helpers/` `gui/` `player/` | 核心层、Web 前后端、在线试看服务（`gui/` 仅作为核心层依赖模块保留，不提供桌面端运行方式） |
+| `config.py` `javdb_api.py` `utils.py` | 配置与刮削核心模块 |
 | `DEPLOY_NAS.md` | 本教程 |
 
 > `config/`、`media/`、`output/` 均已被 `.dockerignore` 排除，不会打进镜像，也不会上传 GitHub。密码只在 `docker-compose.yml` 的 `WEB_PASSWORD` 中配置，无需额外 `.env` 文件。
@@ -157,7 +157,7 @@ volumes:
 ```
 
 - Web 端只显示 `/media` 与 `/output` 下的**相对路径**，导入时从目录树勾选，不能填宿主机绝对路径。
-- 任务备份在 `/config/web_tasks.json`，与桌面端数据完全隔离，不会把 NAS 路径和 Windows 路径混在一起。
+- 任务备份在 `/config/web_tasks.json`，只保存挂载根下的相对路径，不会写入 NAS 宿主机绝对路径。
 - 容器默认以 root 运行，一般无需配置 PUID/PGID；若整理落盘报权限错误，请检查 NAS 共享文件夹的写权限（群晖 File Station / 控制面板 → 共享文件夹 → 权限，给 Docker 运行用户写权限）。
 - 若只用导入、不需要「撤销整理」把文件移回源目录，可把 `/media` 改为 `./media:/media:ro`。
 

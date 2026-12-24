@@ -15,6 +15,7 @@ tests
 scripts
 docs
 *.md
+web-preview.png
 .env
 config/
 media/
