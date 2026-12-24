@@ -138,12 +138,10 @@ td.code input { width: 110px; padding: 4px 6px; font-weight: 600; color: var(--g
 .template-table th, .template-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
 .template-table th { color: var(--muted); font-weight: normal; }
 
-/* 输出目录选择：锚定在浏览按钮上方弹出的浮层，不再用全屏弹窗 */
-.output-dir-row { position: relative; }
+/* 输出目录选择：点浏览后在输入框下方展开的内嵌面板，随设置内容滚动，不会被遮挡 */
 .output-picker {
-  position: fixed; z-index: 120;
-  background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
-  padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  background: var(--card2); border: 1px solid var(--gold); border-radius: 10px;
+  padding: 12px; margin: -4px 0 12px;
 }
 .output-picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--text); font-size: 13px; }
 .output-picker-list { max-height: 220px; overflow: auto; }
