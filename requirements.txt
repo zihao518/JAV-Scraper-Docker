@@ -8,7 +8,7 @@ requests>=2.31.0
 beautifulsoup4>=4.12.0
 lxml>=4.9.0
 
-# 打包构建（convert_icon.py 生成图标用）
+# 图片处理
 Pillow>=10.0.0
 
 # 在线试看（GUI 右键「在线试看」，进程内启动播放服务）

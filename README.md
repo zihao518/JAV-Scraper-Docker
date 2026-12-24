@@ -11,12 +11,6 @@
 
 ---
 
-## 📷 软件截图
-
-![JAV SCRAPER 界面截图](screenshot.png)
-
----
-
 ## 🚀 核心功能
 
 1. **智能番号识别与清洗**：
@@ -46,7 +40,7 @@
 
 ## 🐳 NAS Docker 部署（Web 版）
 
-Web 版与桌面版共用同一套刮削/整理核心（`core/`、`lib/`、`helpers/`），保留上述全部功能，界面改为浏览器访问，并新增局域网出站代理开关。桌面版（`python main.py`、Windows/macOS 安装包）继续可用。
+Web 版与桌面版共用同一套刮削/整理核心（`core/`、`lib/`、`helpers/`），保留上述全部功能，界面改为浏览器访问，并新增局域网出站代理开关。桌面端源码（`main.py`、`gui/`）保留可用，但本仓库专注 Docker/Web 部署，不再附带桌面端安装包打包脚本。
 
 > 📘 **完整 NAS 部署教程（含离线部署包说明、目录权限、v2rayN/Clash 代理配置与故障排查）见 [DEPLOY_NAS.md](DEPLOY_NAS.md)；Web 界面操作指南见 [USAGE.md](USAGE.md)。**
 
@@ -90,7 +84,7 @@ Web 端只显示挂载根下的**相对路径**，导入改为「从挂载目录
 - **实时进度**：通过 SSE 推送，容器重启后恢复任务列表，运行中的任务重置为「等待中」待手动重试，不自动续跑。
 - **在线试看**：与主界面同源鉴权，访问 `/player/?code=<番号>`；HLS.js 已本地化，无需外网 CDN。
 - **架构**：`linux/amd64` 优先，同时支持 `linux/arm64`；缺少 `curl_cffi` wheel 的架构会自动降级到标准 `requests`（TLS 指纹伪装能力随之关闭）。
-- **飞牛 NAS 报 401**：内置镜像代理 `docker.fnnas.com` 鉴权失效会导致拉取任何 `python:*` 基础镜像失败。本仓库 `Dockerfile` 默认已改用实测可用的 `docker.1ms.run/library/python:3.12-slim-bookworm`，飞牛上无需额外配置即可在线构建（若仍报 `docker.io/library/python` 说明部署目录还是旧文件，重新解压覆盖即可）；也可用 `jav-scraper-image.tar` + `docker-compose.offline.yml` 离线导入，详见 [DEPLOY_NAS.md](DEPLOY_NAS.md)。
+- **飞牛 NAS 拉镜像报 401 或卡住**：内置代理 `docker.fnnas.com` 鉴权失效，拉取任何 `docker.io` 镜像都会失败。`Dockerfile` 默认已改用 `docker.m.daocloud.io/library/python:3.12-slim-bookworm`，apt/pip 也走国内源；在部署目录执行 `sudo ./scripts/nas-build.sh` 可自动探测可用源、缓存基础镜像并完成在线构建启动，详见 [DEPLOY_NAS.md](DEPLOY_NAS.md)。
 - **镜像发布**：打 `v*` tag 时，`.github/workflows/docker.yml` 会自动构建双架构镜像并推送到 GHCR；NAS 也可直接 `docker pull ghcr.io/zihao518/jav-scraper-docker:latest`。
 
 ---
@@ -152,44 +146,9 @@ python3 main.py
 
 ---
 
-## 📦 编译与打包
+## 📦 镜像构建
 
-### 云端自动构建（推荐，三平台一次出包）
-
-仓库内置 [`.github/workflows/build.yml`](.github/workflows/build.yml)，会并行产出：
-
-| 产物 | 运行器 |
-|---|---|
-| `JAV_SCRAPER_v<版本>_windows_x64.zip` | windows-latest |
-| `JAV_SCRAPER_v<版本>_macOS_arm64.dmg`（Apple Silicon） | macos-15 |
-| `JAV_SCRAPER_v<版本>_macOS_x86_64.dmg`（Intel） | macos-15-intel |
-
-每个平台都会先跑单元测试，再打包并冒烟启动一次。触发方式：
-* **发版**：修改 `config.py` 里的 `APP_VERSION` 后推送 tag，三个包全部成功后自动创建 Release 并附上：
-  ```bash
-  git tag v2.3.2 && git push origin v2.3.2
-  ```
-* **试构建**：GitHub 的 **Actions → Build → Run workflow**，产物在该次运行的 **Artifacts** 里；Pull Request 也会自动构建。
-
-### macOS 本机打包 (生成 DMG)
-在 macOS 本地终端运行以下命令：
-1. **编译应用**：
-   ```bash
-   bash build_mac.sh
-   ```
-   该脚本会自动转换生成 `.icns` 图标并在 `dist/` 目录下生成 `JAV SCRAPER.app` 应用程序。
-2. **制作 DMG 安装包**：
-   ```bash
-   bash build_dmg.sh
-   ```
-   打包成功后，可在 **`dist/`** 目录下获取 **`JAV_SCRAPER_macOS.dmg`** 映像文件（可用环境变量 `DMG_NAME` 改名）。本机只能打出当前 CPU 架构的包。
-
-### Windows 本机打包
-在 Windows 上安装 Python 3.10 ~ 3.12（64 位，勾选 Add to PATH）后，双击或在终端运行：
-```bat
-build_win.bat
-```
-脚本会自动安装依赖与 PyInstaller，生成图标，按 [`JAV_SCRAPER_win.spec`](JAV_SCRAPER_win.spec) 打包到 `dist\JAV SCRAPER\`，并压缩出同名 zip。exe 的「属性 → 详细信息」中会显示与 `config.APP_VERSION` 一致的版本号。
+本仓库专注 Docker/Web 部署，只保留 Docker 镜像构建工作流（`.github/workflows/docker.yml`）与国内 NAS 一键构建脚本 `scripts/nas-build.sh`。桌面端安装包（Windows/macOS）请前往上游仓库 `sangokvip/JAV-Scraper`；如需本机运行桌面端源码，可安装 `requirements.txt` 后执行 `python main.py`。
 
 ---
 
