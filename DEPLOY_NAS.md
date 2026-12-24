@@ -26,7 +26,6 @@
 |---|---|
 | `Dockerfile` | 镜像定义（基于 `python:3.12-slim-bookworm`，无 PySide6，无需图形界面） |
 | `docker-compose.yml` | 在线构建/启动配置：端口、三个挂载目录、密码环境变量 `WEB_PASSWORD` |
-| `docker-compose.offline.yml` | 离线镜像专用启动配置（不含 `build: .`，配合 `docker load -i` 使用） |
 | `scripts/nas-build.sh` | 飞牛/国内 NAS 一键在线构建脚本：自动探测可用镜像源、缓存基础镜像、构建并启动 |
 | `requirements-web.txt` | Python 依赖（含 `PySocks`，支持 HTTP / SOCKS5 代理） |
 | `core/` `web/` `lib/` `helpers/` `gui/` `player/` | 核心层、Web 前后端、在线试看服务（`gui/` 仅作为核心层依赖模块保留，不提供桌面端运行方式） |
@@ -92,47 +91,13 @@ sudo ./scripts/nas-build.sh
 
 > 第三方源实测记录（2026-12-24）：`docker.m.daocloud.io`、`docker.1ms.run` 均可完整拉取 manifest 与镜像层（含 amd64/arm64）；`docker.1panel.live` 只返回清单、拉层 403，请勿使用。
 
-### 方式 B：本地 Windows 构建镜像再导入 NAS（飞牛报 401 时用，最稳妥）
-
-飞牛 NAS 内置镜像加速源 `docker.fnnas.com` 存在鉴权失效问题，拉取任意 `docker.io` 镜像都会返回 `401 Unauthorized`（例如 `python:3.12-slim-bookworm`），这是飞牛系统镜像代理的问题，**与本项目 Dockerfile 无关**。
-
-推荐直接跳过 NAS 上的镜像拉取，用预先导好的离线镜像导入：
-
-```bash
-# 1. 把 jav-scraper-image.tar 与 docker-compose.offline.yml 拷到 NAS 部署目录
-# 2. 导入镜像（不联网）
-docker load -i jav-scraper-image.tar
-
-# 3. 按需编辑 docker-compose.offline.yml 的 WEB_PASSWORD 与挂载路径
-# 4. 启动（注意用 -f 指定 offline 文件，它不含 build: .）
-docker compose -f docker-compose.offline.yml up -d
-
-# 5. WEB_PASSWORD 留空时，在此查看随机生成的登录密码
-docker logs jav-scraper
-```
-
-如果你需要自己重新导出镜像（例如 NAS 是 ARM 架构），在有 Docker Desktop 的 Windows 机器上进入部署包目录执行：
-
-```bash
-# x86_64 NAS
-docker build -t jav-scraper:latest .
-docker save -o jav-scraper-image.tar jav-scraper:latest
-
-# ARM64 NAS（需开启 buildx / QEMU）
-docker buildx build --platform linux/arm64 -t jav-scraper:latest --load .
-docker save -o jav-scraper-image.tar jav-scraper:latest
-```
-
-> 架构必须与 NAS 一致，可在 NAS 上执行 `uname -m` 查看：`x86_64` 对应 amd64，`aarch64` 对应 arm64。导入后用 `docker compose -f docker-compose.offline.yml up -d`，不要再执行 `up -d --build`，否则会尝试重新拉取基础镜像。
-
-**若想根治飞牛的 401（可选，修好后可正常用方式 A 在线构建）**：
+**可选：顺手修好飞牛系统镜像加速源**（所有镜像都受益）：
 - 飞牛 Web 管理 → Docker → 设置 → 镜像加速源，关闭/移除「默认加速源」`docker.fnnas.com`，换用可用的自定义加速源或直连 Docker Hub；
-- 或 SSH 登录 NAS 编辑 `/etc/docker/daemon.json`，从 `registry-mirrors` 数组中删除 `"https://docker.fnnas.com"`，保存后执行 `sudo systemctl restart docker`；
-- 飞牛部分版本会在重启后由 dockermgr 重新写回默认加速源，若反复出现 401，直接用方式 B 离线导入最省心。
+- 或 SSH 登录 NAS 编辑 `/etc/docker/daemon.json`，从 `registry-mirrors` 数组中删除 `"https://docker.fnnas.com"`，保存后执行 `sudo systemctl restart docker`。
 
-### 方式 C：GHCR 在线镜像（可选）
+### 方式 B：GHCR 在线镜像（可选）
 
-仓库打 `v*` tag 时会自动构建并推送双架构镜像到 `ghcr.io/zihao518/jav-scraper-docker:latest`。若 NAS 能顺畅访问 GHCR，可把 compose 中的 `build: .` 删除、把 `image` 改为该地址，直接 `docker compose pull && docker compose up -d`。国内 NAS 拉 GHCR 常超时，优先用方式 A 或 B。
+仓库打 `v*` tag 时会自动构建并推送双架构镜像到 `ghcr.io/zihao518/jav-scraper-docker:latest`。若 NAS 能顺畅访问 GHCR，可把 compose 中的 `build: .` 删除、把 `image` 改为该地址，直接 `docker compose pull && docker compose up -d`。国内 NAS 拉 GHCR 常超时，优先用方式 A。
 
 ---
 
@@ -239,7 +204,7 @@ docker compose up -d --build
 | 问题 | 排查方向 |
 |---|---|
 | 打不开页面 | `docker compose ps` 看容器是否 healthy；`docker compose logs` 看报错；确认端口未被占用、NAS 防火墙放行 |
-| 飞牛报 `401 Unauthorized` 或拉取镜像卡住 | 飞牛内置代理 `docker.fnnas.com` 鉴权失效 / 第三方源拉层超时。SSH 执行 `sudo ./scripts/nas-build.sh` 自动探测可用源并构建；若报 `docker.io/library/python` 说明部署目录是旧文件，需重新完整解压覆盖。仍不行再按方式 B 离线导入 |
+| 飞牛报 `401 Unauthorized` 或拉取镜像卡住 | 飞牛内置代理 `docker.fnnas.com` 鉴权失效 / 第三方源拉层超时。SSH 执行 `sudo ./scripts/nas-build.sh` 自动探测可用源并构建；若报 `docker.io/library/python` 说明部署目录是旧文件，需重新完整解压覆盖。仍不行可按上文「可选：修好飞牛系统镜像加速源」处理 |
 | 忘记密码 | `docker logs jav-scraper` 查随机密码；若设置过固定 `WEB_PASSWORD`，修改 compose 后 `docker compose up -d`，或删除 `config/web_auth.json` 重启以重新生成随机密码 |
 | 代理测试失败 | 见第五节对照表；确认代理 IP 是局域网 IP、协议和端口匹配、代理允许局域网连接 |
 | 刮削不到 / 频繁失败 | 检查代理节点与 JAVDB Cookie；日志中若出现 `strict` 相关提示说明严格模式拦截了直连降级 |
