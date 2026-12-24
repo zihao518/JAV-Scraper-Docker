@@ -378,7 +378,6 @@
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
     $('tab-' + e.target.dataset.tab).classList.remove('hidden');
   };
-  $('btn-browse-output').onclick = () => { browseState.root = 'output'; browseState.path = ''; browseState.selection.clear(); openBrowse(); };
   $('btn-save-basic').onclick = () => run(() => saveBasic(), '基础设置已保存');
   const testProxy = async () => {
     $('proxy-status').textContent = '正在测试...';
