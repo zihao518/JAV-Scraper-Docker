@@ -75,7 +75,7 @@ def run_scrape_pipeline(
     only_scrape: bool = False,
     cached_detail: dict = None,
     extra_files: list = None,
-    rename_template: str = "{actor}/{[code]} {title}",
+    rename_template: str = "{actor}/{code}",
     download_samples: bool = True,
     write_subtitle_tag: bool = True,
     conflict_resolution: str = "keep_both",

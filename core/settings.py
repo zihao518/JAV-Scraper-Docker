@@ -25,7 +25,7 @@ CONFLICT_CHOICES = ("skip", "only_meta", "keep_both", "overwrite")
 
 DEFAULTS: Dict[str, Any] = {
     "output_dir": str(OUTPUT_ROOT),
-    "rename_template": "{actor}/{[code]} {title}",
+    "rename_template": "{actor}/{code}",
     "download_samples": True,
     "write_subtitle_tag": True,
     "conflict_resolution": "keep_both",
