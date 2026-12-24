@@ -229,8 +229,10 @@ def run_scrape_pipeline(
                         os.rename(v_path, target_video_path)
                     except Exception:
                         try:
+                            # _copy_file_cancellable 回调签名是 on_progress(file_path, msg)，
+                            # 不能传只接受 msg 的 emit_progress
                             _copy_file_cancellable(v_path, target_video_path, cancel_event,
-                                                   emit_progress, file_path)
+                                                   on_progress, file_path)
                             if cancelled():
                                 return finish("cancelled")
                             os.remove(v_path)
@@ -358,5 +360,5 @@ def run_scrape_pipeline(
             elif e.errno == 22:
                 err_msg = "文件名过长或路径格式不受当前磁盘文件系统支持"
             elif e.errno in (1, 13):
-                err_msg = "文件被占用或无写入权限（请检查 Docker 挂载权限）"
+                err_msg = f"文件被占用或无写入权限（errno={e.errno}，请检查 Docker 挂载权限）: {e}"
         return finish(f"整理异常: {err_msg}")
