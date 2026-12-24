@@ -48,7 +48,7 @@
 
 Web 版与桌面版共用同一套刮削/整理核心（`core/`、`lib/`、`helpers/`），保留上述全部功能，界面改为浏览器访问，并新增局域网出站代理开关。桌面版（`python main.py`、Windows/macOS 安装包）继续可用。
 
-> 📘 **完整 NAS 部署教程（含离线部署包说明、目录权限、v2rayN/Clash 代理配置与故障排查）见 [DEPLOY_NAS.md](DEPLOY_NAS.md)。**
+> 📘 **完整 NAS 部署教程（含离线部署包说明、目录权限、v2rayN/Clash 代理配置与故障排查）见 [DEPLOY_NAS.md](DEPLOY_NAS.md)；Web 界面操作指南见 [USAGE.md](USAGE.md)。**
 
 ### 1. 快速启动
 
