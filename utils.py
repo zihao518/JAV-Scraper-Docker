@@ -9,7 +9,10 @@ import time
 from pathlib import Path
 from typing import List, Dict, Any
 from urllib.parse import urlparse
-from curl_cffi import requests
+try:
+    from curl_cffi import requests
+except ImportError:  # 无 curl_cffi wheel 的架构降级到标准 requests
+    import requests
 from bs4 import BeautifulSoup
 from lib.logger import get_logger
 

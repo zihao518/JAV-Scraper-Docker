@@ -7,7 +7,10 @@ import json
 from pathlib import Path
 from urllib.parse import urljoin
 
-from curl_cffi import requests
+try:
+    from curl_cffi import requests
+except ImportError:  # 无 curl_cffi wheel 的架构降级到标准 requests
+    import requests
 from bs4 import BeautifulSoup
 
 import config

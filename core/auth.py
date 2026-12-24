@@ -50,6 +50,12 @@ class AuthManager:
             self._data["salt"] = secrets.token_hex(16)
             self._data["hash"] = _hash_password(env_pw, self._data["salt"])
             self._save()
+        elif self._data.get("hash") and not self._data.get("env_managed"):
+            # 已有随机密码（/config/web_auth.json 已存在）：不重复生成，
+            # 否则每次重启密码都变。忘记密码时删除该文件后重启即可重新生成。
+            print("Web 登录密码已在首次启动时生成（保存在 /config/web_auth.json 的哈希中，"
+                  "日志不再重复输出）。忘记密码：删除 /config/web_auth.json 后重启容器，"
+                  "新随机密码会打印在日志中；或在 docker-compose.yml 设置 WEB_PASSWORD 后重启。", flush=True)
         elif not self._data.get("hash") or self._data.get("env_managed"):
             # 未设置 WEB_PASSWORD（含从 compose 中移除的情况）：生成随机密码打印到容器日志
             generated = secrets.token_urlsafe(12)
@@ -57,10 +63,16 @@ class AuthManager:
             self._data["salt"] = secrets.token_hex(16)
             self._data["hash"] = _hash_password(generated, self._data["salt"])
             self._save()
-            log.warning("=" * 68)
+            banner = (
+                "=" * 68 + "\n"
+                f"Web 登录密码为  {generated}\n"
+                "请妥善保存，登录后在「设置 → 安全」中修改；或在 docker-compose.yml 的 WEB_PASSWORD 中指定\n"
+                + "=" * 68
+            )
+            # 同时写 stdout 并 flush：部分 NAS 日志界面只采集 stdout，
+            # 只走 logging(stderr) 时随机密码可能看不到。
+            print(banner, flush=True)
             log.warning("Web 登录密码为  %s", generated)
-            log.warning("请妥善保存，登录后在「设置 → 安全」中修改；或在 docker-compose.yml 的 WEB_PASSWORD 中指定")
-            log.warning("=" * 68)
 
     def _save(self) -> None:
         AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)

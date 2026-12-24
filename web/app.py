@@ -373,4 +373,5 @@ _sync_player_proxy()
 if __name__ == "__main__":
     port = int(os.environ.get("WEB_PORT", "8080"))
     log.info("JAV SCRAPER Web 服务启动: http://0.0.0.0:%d", port)
-    app.run(host="0.0.0.0", port=port, debug=False, threaded=True, use_reloader=False)
+    from waitress import serve
+    serve(app, host="0.0.0.0", port=port, threads=8)

@@ -26,11 +26,36 @@ RUN (sed -i "s#deb.debian.org#${APT_MIRROR}#g" /etc/apt/sources.list.d/debian.so
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-web.txt .
-# 强制使用预编译 wheel，避免 NAS 上缺少编译工具链；
-# curl_cffi 单独安装，个别 arm64 平台无 wheel 时自动回退到标准 requests（core/http_compat.py）
-RUN pip install --no-cache-dir --only-binary=:all: --index-url "$PIP_INDEX_URL" -r requirements-web.txt \
- && (pip install --no-cache-dir --only-binary=:all: --index-url "$PIP_INDEX_URL" "curl_cffi>=0.7.0" \
-     || echo "WARNING: curl_cffi wheel unavailable on this arch, falling back to requests")
+# 优先预编译 wheel，避免 NAS 上缺少编译工具链。
+# 国内镜像在部分 NAS 网络下会连接失败/超时，依次回退：清华源 -> 阿里源 -> 官方 PyPI，
+# 每个源重试 2 次；全部失败才让构建报错，并保留 pip 的原始报错便于定位。
+# curl_cffi 单独一层安装，个别架构无 wheel 时自动回退到标准 requests（core/http_compat.py），
+# 不与主依赖绑在同一条命令里，避免主依赖装好却因 curl_cffi 失败整层重来。
+RUN set -eu; \
+    ok=0; \
+    for idx in "$PIP_INDEX_URL" "https://mirrors.aliyun.com/pypi/simple" "https://pypi.org/simple"; do \
+      for try in 1 2; do \
+        echo "==> pip install via $idx (try $try)"; \
+        if pip install --no-cache-dir --only-binary=:all: \
+             --retries 5 --timeout 60 \
+             --index-url "$idx" -r requirements-web.txt; then \
+          ok=1; break 2; \
+        fi; \
+        echo "WARNING: pip install via $idx failed, retrying/falling back"; \
+        sleep 3; \
+      done; \
+    done; \
+    if [ "$ok" != "1" ]; then \
+      echo "ERROR: all pip indexes failed. Check NAS network/DNS/proxy, then rebuild."; \
+      exit 1; \
+    fi
+RUN pip install --no-cache-dir --only-binary=:all: \
+      --retries 5 --timeout 60 \
+      --index-url "$PIP_INDEX_URL" "curl_cffi>=0.7.0" \
+ || pip install --no-cache-dir --only-binary=:all: \
+      --retries 5 --timeout 60 \
+      --index-url "https://pypi.org/simple" "curl_cffi>=0.7.0" \
+ || echo "WARNING: curl_cffi wheel unavailable on this arch, falling back to requests"
 
 COPY . .
 RUN mkdir -p /config /media /output

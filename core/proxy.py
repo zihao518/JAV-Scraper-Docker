@@ -145,7 +145,10 @@ def install_global_proxy() -> None:
     with _lock:
         if _installed:
             return
-        import curl_cffi.requests as cffi_requests
+        try:
+            import curl_cffi.requests as cffi_requests
+        except ImportError:
+            cffi_requests = None  # 无 curl_cffi wheel 的架构只 patch 标准 requests
 
         def _patch(session_cls, is_cffi=False):
             original = session_cls.request
@@ -166,9 +169,11 @@ def install_global_proxy() -> None:
             session_cls.request = patched
 
         _patch(requests.Session, is_cffi=False)
-        _patch(cffi_requests.Session, is_cffi=True)
+        if cffi_requests is not None:
+            _patch(cffi_requests.Session, is_cffi=True)
         _installed = True
-        log.info("统一出站代理拦截器已安装 (requests + curl_cffi)")
+        log.info("统一出站代理拦截器已安装 (%s)",
+                 "requests + curl_cffi" if cffi_requests is not None else "requests, curl_cffi 不可用已降级")
 
 
 def test_proxy(cfg: ProxyConfig, timeout: float = 8.0) -> tuple[bool, str]:
