@@ -172,21 +172,35 @@ def install_global_proxy() -> None:
 
 
 def test_proxy(cfg: ProxyConfig, timeout: float = 8.0) -> tuple[bool, str]:
-    """在调用方线程中测试代理连通性，返回 (成功与否, 提示文案)。"""
+    """在调用方线程中测试代理连通性，同时覆盖 requests 与 curl_cffi 两条刮削链路。"""
     if not cfg.enabled or not cfg.url:
         return False, "代理未开启或未填写 IP/端口"
+    if cfg.host.lower() in LOOPBACK_HOSTS:
+        return False, (
+            "不能填 127.0.0.1 / localhost：在容器内它指向容器自身。"
+            "请填宿主机局域网 IP（如 192.168.1.10），本地 Docker Desktop 可用 host.docker.internal"
+        )
     proxies = cfg.as_requests_proxies()
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     }
-    last_err = ""
-    for url in TEST_URLS:
-        try:
-            r = requests.get(url, timeout=timeout, proxies=proxies, headers=headers)
-            if r.status_code in (200, 301, 302, 403):
-                return True, f"连接正常 (通过 {cfg.host}:{cfg.port} 访问 {url})"
-            last_err = f"HTTP {r.status_code}"
-        except Exception as e:
-            last_err = str(e)[:120]
-    return False, f"连接失败: {last_err or '代理不可用'}"
+    clients = [("requests", requests.get)]
+    try:
+        from curl_cffi import requests as cffi_requests
+        clients.append(("curl_cffi", cffi_requests.get))
+    except Exception:
+        pass
+    for name, getter in clients:
+        last_err = ""
+        for url in TEST_URLS:
+            try:
+                r = getter(url, timeout=timeout, proxies=proxies, headers=headers)
+                if r.status_code in (200, 301, 302, 403):
+                    break
+                last_err = f"HTTP {r.status_code}"
+            except Exception as e:
+                last_err = str(e)[:160]
+        else:
+            return False, f"{name} 链路连接失败: {last_err or '代理不可用'}"
+    return True, f"连接正常 (requests + curl_cffi 均通过 {cfg.host}:{cfg.port} 出网)"

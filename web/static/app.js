@@ -336,13 +336,25 @@
   };
   $('btn-browse-output').onclick = () => { browseState.root = 'output'; browseState.path = ''; browseState.selection.clear(); openBrowse(); };
   $('btn-save-basic').onclick = () => run(() => saveBasic(), '基础设置已保存');
-  $('btn-save-proxy').onclick = () => run(() => put('/api/settings', { proxy: collectProxy() }), '代理设置已保存并即时生效');
-  $('btn-test-proxy').onclick = () => run(async () => {
+  const testProxy = async () => {
     $('proxy-status').textContent = '正在测试...';
     const r = await post('/api/proxy/test', { proxy: collectProxy() });
     $('proxy-status').textContent = r.message;
     $('proxy-status').style.color = r.ok ? 'var(--green)' : 'var(--red)';
+    return r;
+  };
+  $('btn-save-proxy').onclick = () => run(async () => {
+    const cfg = collectProxy();
+    await put('/api/settings', { proxy: cfg });
+    if (cfg.enabled) {
+      await testProxy();
+      return '代理设置已保存并即时生效';
+    }
+    $('proxy-status').textContent = '代理已关闭';
+    $('proxy-status').style.color = '';
+    return '代理设置已保存并即时生效';
   });
+  $('btn-test-proxy').onclick = () => run(testProxy, (r) => r.message);
   $('btn-save-cookie').onclick = () => run(() => put('/api/cookie', { cookie: $('set-cookie').value }), 'Cookie 已保存');
   $('btn-save-pw').onclick = () => run(() => post('/api/password', {
     old_password: $('set-old-pw').value, new_password: $('set-new-pw').value

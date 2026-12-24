@@ -138,14 +138,15 @@
         </div>
 
         <div id="tab-proxy" class="tab-panel hidden">
-          <div class="proxy-note">开启后，容器内所有刮削请求（JAVDB / JAV321 灾备 / 图片 / Cookie 登录 / 在线试看）均经局域网代理出网；默认<strong>严格模式</strong>禁止直连降级。</div>
+          <div class="proxy-note">开启后，容器内所有刮削请求（JAVDB / JAV321 灾备 / 图片 / Cookie 登录 / 在线试看）均经局域网代理出网；默认<strong>严格模式</strong>禁止直连降级。<br>
+          <strong>不能填 127.0.0.1 / localhost</strong>（容器内指向自身）：请填宿主机局域网 IP，本地 Docker Desktop 可用 <code>host.docker.internal</code>。v2rayN 的 <code>10808</code> 为 http 端口、<code>10809</code> 为 socks5 端口，并需开启「允许来自局域网的连接」。</div>
           <label class="switch"><input id="set-proxy-enabled" type="checkbox"> <span>启用局域网代理</span></label>
           <div class="grid3">
             <label>协议
               <select id="set-proxy-scheme"><option value="http">http</option><option value="socks5">socks5</option><option value="socks5h">socks5h</option></select>
             </label>
-            <label>代理 IP / 主机<input id="set-proxy-host" type="text" placeholder="192.168.1.10"></label>
-            <label>端口<input id="set-proxy-port" type="number" min="1" max="65535" placeholder="7890"></label>
+            <label>代理 IP / 主机<input id="set-proxy-host" type="text" placeholder="192.168.1.10 或 host.docker.internal"></label>
+            <label>端口<input id="set-proxy-port" type="number" min="1" max="65535" placeholder="10808"></label>
           </div>
           <div class="grid2">
             <label>用户名（可选）<input id="set-proxy-user" type="text" autocomplete="off"></label>
