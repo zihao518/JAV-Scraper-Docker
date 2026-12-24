@@ -30,12 +30,20 @@ def format_target_path(template: str, output_dir: str, code: str, detail: dict) 
     """
     根据用户定义的分级命名模板，格式化出归档文件夹的目标物理绝对路径。
     模板支持变量：
-      - {actor}: 影片第一主演。若无，退化为 "未知演员"
-      - {studio}: 片商（依次取 series, maker, publisher, producer）。若无，退化为 "未知片商"
-      - {code}: 影片清洗后的番号
-      - {title}: 影片的原始中文标题
-      - {year}: 影片发行年份（从发行日期中智能匹配前4位数字）
-      - {date}: 影片发行日期（格式 YYYY-MM-DD）
+      - {number}: 完整番号，例如 SSNI-001
+      - {letters}: 番号前缀，例如 SSNI
+      - {title}: 标题（会应用标题长度限制）
+      - {actress}: 演员列表（超过 3 人时显示"多人作品"）
+      - {series}: 系列名
+      - {maker}: 片商/制作商
+      - {label}: 发行商
+      - {director}: 仅取第一位导演
+      - {YYYY}: 发行年份（无日期时为 1970）
+      - {YY}: 发行年份后两位数，例如 26（无日期时为 70）
+      - {MM}: 发行月份（无日期时为 01）
+      - {DD}: 发行日期（无日期时为 01）
+      旧字段继续兼容：{actor} 第一主演、{studio} 片商、{code} 番号、
+      {year} 发行年份、{date} 发行日期。支持多级路径如 {YYYY}/{MM}/{number}。
     """
     if not template:
         template = "{actor}/{[code]} {title}"
@@ -65,15 +73,52 @@ def format_target_path(template: str, output_dir: str, code: str, detail: dict) 
     code_clean = clean_path_component(code) or "未知番号"
     year_clean = clean_path_component(year) or "未知年份"
     date_clean = clean_path_component(date) or "未知日期"
-    
+
+    # 新字段
+    letters_match = re.match(r'[A-Za-z]+', code_clean)
+    letters_clean = letters_match.group(0).upper() if letters_match else code_clean
+    actress_list = [a.strip() for a in actors if a and a.strip()]
+    if not actress_list:
+        actress_clean = "未知演员"
+    elif len(actress_list) > 3:
+        actress_clean = "多人作品"
+    else:
+        actress_clean = clean_path_component("、".join(actress_list)) or "未知演员"
+    series_clean = clean_path_component(detail.get("series", "") or "") or "未知系列"
+    maker_clean = clean_path_component(detail.get("maker", "") or detail.get("producer", "") or "") or "未知片商"
+    label_clean = clean_path_component(detail.get("label", "") or detail.get("publisher", "") or "") or "未知发行商"
+    directors = detail.get("directors") or detail.get("director") or []
+    if isinstance(directors, str):
+        directors = [directors]
+    director_clean = clean_path_component(directors[0].strip()) if directors and str(directors[0]).strip() else "未知导演"
+    date_match = re.search(r'(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})', date)
+    if date_match:
+        yyyy, mm, dd = date_match.group(1), date_match.group(2).zfill(2), date_match.group(3).zfill(2)
+    elif year != "未知年份":
+        yyyy, mm, dd = year, "01", "01"
+    else:
+        yyyy, mm, dd = "1970", "01", "01"
+
     # 执行模板变量替换 (忽略大小写，且支持花括号内的修饰符如 {[code]})
+    # 长 key 在前，避免 {YYYY} 被 year 之类短 key 抢先匹配
     replacements = {
+        "number": code_clean,
+        "letters": letters_clean,
+        "actress": actress_clean,
+        "director": director_clean,
+        "series": series_clean,
+        "maker": maker_clean,
+        "label": label_clean,
         "actor": actor_clean,
         "studio": studio_clean,
         "code": code_clean,
         "title": title_clean,
+        "yyyy": yyyy,
         "year": year_clean,
-        "date": date_clean
+        "date": date_clean,
+        "yy": yyyy[-2:],
+        "mm": mm,
+        "dd": dd,
     }
     
     # 单趟替换全部命中的变量：逐 key 替换会在替换第一个后直接返回，

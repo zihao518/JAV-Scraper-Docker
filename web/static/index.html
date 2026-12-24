@@ -138,6 +138,28 @@
             <div class="inline"><input id="set-output-dir" type="text"><button id="btn-browse-output" class="btn">浏览</button></div>
           </label>
           <label>重命名模板 <input id="set-template" type="text"></label>
+          <details class="template-help">
+            <summary>重命名模板说明：模板字段对照</summary>
+            <p class="muted small">可在文件夹/文件名模板中使用以下占位符，支持多级路径如 <code>{YYYY}/{MM}/{number}</code></p>
+            <table class="template-table">
+              <thead><tr><th>字段</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>{number}</code></td><td>完整番号，例如 SSNI-001</td></tr>
+                <tr><td><code>{letters}</code></td><td>番号前缀，例如 SSNI</td></tr>
+                <tr><td><code>{title}</code></td><td>标题（会应用标题长度限制）</td></tr>
+                <tr><td><code>{actress}</code></td><td>演员列表（超过上限时显示“多人作品”）</td></tr>
+                <tr><td><code>{series}</code></td><td>系列名</td></tr>
+                <tr><td><code>{maker}</code></td><td>片商/制作商</td></tr>
+                <tr><td><code>{label}</code></td><td>发行商</td></tr>
+                <tr><td><code>{director}</code></td><td>仅取第一位导演</td></tr>
+                <tr><td><code>{YYYY}</code></td><td>发行年份（无日期时为 1970）</td></tr>
+                <tr><td><code>{YY}</code></td><td>发行年份后两位数，例如 26（无日期时为 70）</td></tr>
+                <tr><td><code>{MM}</code></td><td>发行月份（无日期时为 01）</td></tr>
+                <tr><td><code>{DD}</code></td><td>发行日期（无日期时为 01）</td></tr>
+              </tbody>
+            </table>
+            <p class="muted small">旧字段继续可用：<code>{actor}</code> 第一主演、<code>{studio}</code> 片商、<code>{code}</code> 番号、<code>{year}</code> 发行年份、<code>{date}</code> 发行日期。</p>
+          </details>
           <label>冲突策略
             <select id="set-conflict">
               <option value="keep_both">保留两者（加「_副本」后缀）</option>

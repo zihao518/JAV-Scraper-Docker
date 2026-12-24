@@ -123,3 +123,9 @@ td.code input { width: 110px; padding: 4px 6px; font-weight: 600; color: var(--g
   .layout { grid-template-columns: 1fr; height: auto; }
   .preview-pane { min-height: 320px; }
 }
+
+.template-help { margin: -6px 0 12px; }
+.template-help summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.template-table { border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+.template-table th, .template-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
+.template-table th { color: var(--muted); font-weight: normal; }
