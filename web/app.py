@@ -74,8 +74,12 @@ def _guard_api():
 
 @app.after_request
 def _no_store(resp):
-    if request.path.startswith("/api/"):
-        resp.headers["Cache-Control"] = "no-store"
+    # API 与前端静态资源都不缓存：否则浏览器拿旧 app.js，
+    # 重新部署后界面行为和旧版一样（浏览按钮无反应即因此）
+    if request.path.startswith("/api/") or request.path == "/" or request.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
     return resp
 
 
