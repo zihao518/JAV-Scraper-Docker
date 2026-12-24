@@ -99,6 +99,26 @@
     </div>
   </div>
 
+
+  <!-- 输出目录选择弹窗 -->
+  <div id="output-picker-modal" class="overlay hidden">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h2>选择保存目标路径</h2>
+        <button class="close" data-close="output-picker-modal">✕</button>
+      </div>
+      <div id="output-picker-path" class="path-line"></div>
+      <div id="output-picker-list" class="browse-list"></div>
+      <div class="modal-foot">
+        <span class="muted small">进入子目录后点「选择此目录」，或直接选择当前目录</span>
+        <div>
+          <button class="btn" data-close="output-picker-modal">取消</button>
+          <button id="btn-pick-output" class="btn gold">选择此目录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 设置弹窗 -->
   <div id="settings-modal" class="overlay hidden">
     <div class="modal wide">
@@ -114,7 +134,7 @@
       </div>
       <div class="modal-body">
         <div id="tab-basic" class="tab-panel">
-          <label>保存目标路径（/output 内）
+          <label>保存目标路径
             <div class="inline"><input id="set-output-dir" type="text"><button id="btn-browse-output" class="btn">浏览</button></div>
           </label>
           <label>重命名模板 <input id="set-template" type="text"></label>

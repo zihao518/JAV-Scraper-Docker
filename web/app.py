@@ -189,7 +189,7 @@ def browse():
                 files.append({"path": item_rel, "name": entry.name, "size": entry.stat().st_size})
     except PermissionError:
         return jsonify({"error": "无权限读取该目录，请检查 Docker 挂载权限"}), 403
-    return jsonify({"root": root_name, "path": settings.display_rel(cur, root),
+    return jsonify({"root": root_name, "root_path": str(root), "path": settings.display_rel(cur, root),
                     "parent": settings.display_rel(cur.parent, root) if cur != root else None,
                     "dirs": dirs, "files": files})
 

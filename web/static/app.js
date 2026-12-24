@@ -178,6 +178,36 @@
     loadBrowse();
   }
 
+
+  // ==================== 输出目录选择 ====================
+  let outputPickerPath = '';
+  let outputPickerRoot = '';
+  async function loadOutputPicker() {
+    try {
+      const data = await api('/api/browse?' + new URLSearchParams({ root: 'output', path: outputPickerPath }));
+      outputPickerPath = data.path === '.' ? '' : data.path;
+      outputPickerRoot = data.root_path || '';
+      const abs = outputPickerPath ? `${outputPickerRoot}/${outputPickerPath}` : outputPickerRoot;
+      $('output-picker-path').innerHTML = `<button class="btn" id="btn-output-up" ${data.parent === null ? 'disabled' : ''}>⬆ 上级</button> &nbsp; ${esc(abs)}`;
+      const up = $('btn-output-up');
+      if (up) up.onclick = () => { outputPickerPath = data.parent === '.' ? '' : (data.parent || ''); loadOutputPicker(); };
+      $('output-picker-list').innerHTML = data.dirs.length ? data.dirs.map((d) => `
+        <div class="browse-item">
+          <span>📁 ${esc(d.name)}</span>
+          <span class="size">目录</span>
+          <button class="btn" data-enter-output="${esc(d.path)}">进入</button>
+        </div>`).join('') : '<div class="empty-hint">此目录下没有子目录，可直接选择此目录</div>';
+      $('output-picker-list').querySelectorAll('[data-enter-output]').forEach((b) => {
+        b.onclick = () => { outputPickerPath = b.dataset.enterOutput; loadOutputPicker(); };
+      });
+    } catch (e) { toast(e.message, true); }
+  }
+  function openOutputPicker() {
+    outputPickerPath = '';
+    $('output-picker-modal').classList.remove('hidden');
+    loadOutputPicker();
+  }
+
   // ==================== 设置 ====================
   function fillSettings(s) {
     $('set-output-dir').value = s.output_dir || '';
@@ -256,6 +286,11 @@
   $('btn-retry').onclick = () => run(() => post('/api/retry', {}), (r) => `已重试 ${r.queued} 个失败任务`);
   $('btn-clear').onclick = () => { if (confirm('确定清空任务列表？不会删除已归档文件。')) run(() => post('/api/clear'), '列表已清空'); };
   $('btn-browse').onclick = openBrowse;
+  $('btn-browse-output').onclick = openOutputPicker;
+  $('btn-pick-output').onclick = () => {
+    $('set-output-dir').value = outputPickerPath ? `${outputPickerRoot}/${outputPickerPath}` : outputPickerRoot;
+    $('output-picker-modal').classList.add('hidden');
+  };
   $('btn-settings').onclick = () => run(openSettings);
   $('btn-cleanup').onclick = () => run(openCleanup);
 
