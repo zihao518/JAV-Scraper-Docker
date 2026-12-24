@@ -135,7 +135,7 @@ class MainWindow(QMainWindow):
 
         # 高级命名模板
         left_layout.addWidget(QLabel("归档命名模板:"))
-        self.tmpl_input = QLineEdit("{actor}/{[code]} {title}")
+        self.tmpl_input = QLineEdit("{actor}/{code}")
         self.tmpl_input.setObjectName("TemplateInput")
         left_layout.addWidget(self.tmpl_input)
 

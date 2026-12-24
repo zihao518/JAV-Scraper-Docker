@@ -40,7 +40,7 @@ class WorkerSignals(QObject):
 class ScrapeWorker(QRunnable):
     def __init__(self, file_path: str, code: str, output_dir: str, platform: str, proxies: dict = None, 
                  only_scrape: bool = False, cached_detail: dict = None, extra_files: list = None,
-                 rename_template: str = "{actor}/{[code]} {title}", download_samples: bool = True,
+                 rename_template: str = "{actor}/{code}", download_samples: bool = True,
                  write_subtitle_tag: bool = True, conflict_resolution: str = "keep_both",
                  force_refresh: bool = False):
         super().__init__()

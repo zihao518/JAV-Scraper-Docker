@@ -605,7 +605,7 @@ class Controller:
         self.view.path_input.setText(settings.get("output_dir", str(config.OUTPUT_DIR['root'])))
         self.view.path_input.setCursorPosition(0)
         self.view.path_input.blockSignals(False)
-        self.view.tmpl_input.setText(settings.get("rename_template", "{actor}/{[code]} {title}"))
+        self.view.tmpl_input.setText(settings.get("rename_template", "{actor}/{code}"))
         self.view.chk_download_samples.setChecked(settings.get("download_samples", True))
         self.view.chk_subtitle_tag.setChecked(settings.get("write_subtitle_tag", True))
         self.view.chk_custom_proxy.setChecked(settings.get("custom_proxy", False))
