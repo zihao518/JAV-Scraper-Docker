@@ -325,8 +325,11 @@ def image_proxy():
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             raise ValueError("非法图片地址")
-        ip = ipaddress.ip_address(parsed.hostname)
-        if ip.is_private or ip.is_loopback or ip.is_link_local:
+        try:
+            ip = ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            ip = None  # 域名不是 IP 字面量，跳过内网检查
+        if ip is not None and (ip.is_private or ip.is_loopback or ip.is_link_local):
             raise ValueError("不允许访问内网地址")
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
