@@ -350,6 +350,11 @@ def image_proxy():
             os.makedirs(cache_dir, exist_ok=True)
             with open(cache_file, "wb") as f:
                 f.write(r.content)
+            # 缓存上限 200 个，超了删最旧的
+            files = sorted((os.path.join(cache_dir, x) for x in os.listdir(cache_dir)),
+                           key=lambda p: os.path.getmtime(p))
+            for old in files[:-200]:
+                os.remove(old)
         except OSError:
             pass
         return Response(r.content, mimetype=r.headers.get("Content-Type", "image/jpeg"),
