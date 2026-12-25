@@ -333,12 +333,25 @@ def image_proxy():
             raise ValueError("不允许访问内网地址")
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    import hashlib
+    cache_dir = os.path.join(os.environ.get("JAV_SCRAPER_CONFIG_DIR", "/config"), "image_cache")
+    cache_file = os.path.join(cache_dir, hashlib.md5(url.encode()).hexdigest() + ".jpg")
+    if os.path.isfile(cache_file):
+        with open(cache_file, "rb") as f:
+            return Response(f.read(), mimetype="image/jpeg",
+                            headers={"Cache-Control": "public, max-age=86400"})
     try:
         from core.proxy import get_runtime_proxies
         r = requests.get(url, timeout=10, proxies=get_runtime_proxies(),
                          headers={"User-Agent": "Mozilla/5.0"})
         if r.status_code != 200:
             return jsonify({"error": f"图片获取失败: HTTP {r.status_code}"}), 502
+        try:
+            os.makedirs(cache_dir, exist_ok=True)
+            with open(cache_file, "wb") as f:
+                f.write(r.content)
+        except OSError:
+            pass
         return Response(r.content, mimetype=r.headers.get("Content-Type", "image/jpeg"),
                         headers={"Cache-Control": "public, max-age=86400"})
     except Exception as e:
